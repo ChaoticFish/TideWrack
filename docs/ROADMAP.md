@@ -17,7 +17,7 @@ Current release: **1.2.0** (2026-11-24). Plain Joomla 5/6 site module, no packag
 
 ## Docs
 
-- **Cheat sheet (PDF):** "Writing articles for Tidewrack", 2 pages, for article writers, styled after the Pecking Order training docx. Built from HTML with Chromium by `cheatsheet/build.py` (logo from the PO docx, wave art from `art()`, mascots from `media/images/`). Uses the module defaults (14 days, 180 characters, 60 articles, newest Start Publishing first); rebuild when those or field names change.
+- **Cheat sheet (PDF):** "Writing articles for Tidewrack", 2 pages, for article writers, styled after the Pecking Order training docx. Built from HTML with Chromium by `docs/cheatsheet/build.py` (`python3 build.py`; needs Playwright with Chromium; writes `cheat.html` beside it and the PDF into `docs/`) (logo from the PO docx, wave art from `art()`, mascots from `media/images/`). Uses the module defaults (14 days, 180 characters, 60 articles, newest Start Publishing first); rebuild when those or field names change.
 
 ## Landing page
 
@@ -39,7 +39,7 @@ Install zip 130 KB, SHA-256 `d6357cfdef7347562b5bb4fcd1690f3fa39387d5c7b0b36de20
 - **Errors:** Dispatcher catches, `TidewrackHelper::logError()` writes `mod_tidewrack.errors.php`; visitors see nothing, Super Users a one-line alert.
 - **Install check** (the first CFD extension with it): `script.php` has `private $expected = array(/*EXPECTED*/)`; `build.py` fills it with SHA-256 (CRLF→LF) of every install file except script.php when writing the install zip only. Preflight refuses and names missing/changed files.
 - Demo: carries a cards render and a table render, swaps them live (`window.TidewrackBoot()`), fakes the pop-up fetch from sample articles.
-- Cheat sheet rebuilt for 1.2.0 (chips, pop-up, picture-only, article order); its assets now live in `cheatsheet/assets/`.
+- Cheat sheet rebuilt for 1.2.0 (chips, pop-up, picture-only, article order); its assets now live in `docs/cheatsheet/assets/`.
 - Landing page: hero copy, four new feature cards, Table in Layouts, specs (weight ~9 KB JS + 7 KB CSS gzipped, zip ~130 KB, pop-up access, install check, errors), 1.2.0 changelog.
 - Tested: Chromium (every layout × top/left sidebar × full/picture-only with all four Extras, no errors, no horizontal overflow), pop-up by mouse and keyboard, deep links, Ctrl-click, touch captions, light/dark; SQL against SQLite with Joomla's database package 3.x (Joomla 5) and 4.x (Joomla 6): access rules, all sorts, featured first, years by each date, pop-up access by module/article. Fishie's hand test (2026-11-24): good in Chromium browsers, works on the live site, and updated through Joomla's updater.
 
