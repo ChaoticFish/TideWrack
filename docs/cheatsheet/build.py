@@ -26,7 +26,7 @@ IMG = {
 ART = (HERE / 'assets/art.svg').read_text().strip()
 
 TITLE = 'Tidewrack Cheat Sheet: Writing Articles'
-VER = 'Tidewrack 1.3.0'
+VER = 'Tidewrack 1.4.0'
 
 
 def page(n, body, total=2):
@@ -149,6 +149,7 @@ P2 = f'''
       <li>Featured only if it really is</li>
       <li>Access is <b>Public</b>, unless it's meant for members</li>
       <li>Category is one the board shows</li>
+      <li>Custom fields filled in, if the board uses them</li>
     </ul>
   </div>
   <div class="visitors">
