@@ -26,7 +26,7 @@ IMG = {
 ART = (HERE / 'assets/art.svg').read_text().strip()
 
 TITLE = 'Tidewrack Cheat Sheet: Writing Articles'
-VER = 'Tidewrack 1.2.0'
+VER = 'Tidewrack 1.3.0'
 
 
 def page(n, body, total=2):
@@ -51,13 +51,13 @@ P1 = f'''
   <p class="eyebrow">Cheat sheet · keep it by the keyboard</p>
   <h1>Writing articles for Tidewrack</h1>
   <p class="sub">For people who write the articles the news board shows</p>
-  <p class="ver">{VER} · 24 November 2026</p>
+  <p class="ver">{VER} · 1 December 2026</p>
 </div>
 
 <div class="intro-row">
   <p class="lead"><b>Tidewrack is the news board</b> on the site: the wall of cards with tag chips, a search box and a
   <i>Bring in the next tide</i> button. It has no content of its own. Every card is an article you wrote in Joomla.
-  This sheet shows which part of your article ends up where, so the card looks the way you meant.</p>
+  This sheet shows which part of your article ends up where, so the card looks the way you meant. It uses the default seaside wording (<i>Fresh catch</i>, <i>Beachcombed</i>); your site may use its own words.</p>
 </div>
 
 <h2>Anatomy of a card</h2>
