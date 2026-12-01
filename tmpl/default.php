@@ -40,6 +40,19 @@ $mascots = static function (array $lines) use ($e, $media): string {
     return $html . '</div>';
 };
 
+/** Wording: the admin's text from the Theme and Wording tab, or the (beach-themed) default. Raw, for data attributes. */
+$wRaw = static function (string $param, string $key) use ($params): string {
+    $text = trim((string) $params->get($param, ''));
+
+    return $text !== '' ? $text : Text::_($key);
+};
+/** The same, ready for HTML: admin text is escaped, language strings are used as they are. */
+$w = static function (string $param, string $key) use ($params, $e): string {
+    $text = trim((string) $params->get($param, ''));
+
+    return $text !== '' ? $e($text) : Text::_($key);
+};
+
 if (!empty($failed)) {
     // Something broke loading the articles (details in mod_tidewrack.errors.php). Only Super Users are told.
     $viewer = Factory::getApplication()->getIdentity();
@@ -54,10 +67,10 @@ if (!empty($failed)) {
 if (!$items) {
     echo '<div class="twk twk--none">' . ($extras
         ? $mascots([
-            'tancho' => [Text::_('MOD_TIDEWRACK_NO_ITEMS'), Text::_('MOD_TIDEWRACK_NO_ITEMS_TANCHO')],
-            'ziggy'  => [Text::_('MOD_TIDEWRACK_NO_ITEMS'), Text::_('MOD_TIDEWRACK_NO_ITEMS_ZIGGY')],
+            'tancho' => [$w('txt_no_items', 'MOD_TIDEWRACK_NO_ITEMS'), Text::_('MOD_TIDEWRACK_NO_ITEMS_TANCHO')],
+            'ziggy'  => [$w('txt_no_items', 'MOD_TIDEWRACK_NO_ITEMS'), Text::_('MOD_TIDEWRACK_NO_ITEMS_ZIGGY')],
         ])
-        : '<p class="twk-empty">' . Text::_('MOD_TIDEWRACK_NO_ITEMS') . '</p>') . '</div>';
+        : '<p class="twk-empty">' . $w('txt_no_items', 'MOD_TIDEWRACK_NO_ITEMS') . '</p>') . '</div>';
 
     return;
 }
@@ -97,37 +110,38 @@ $listCols   = (int) $params->get('list_columns', 1) === 2 ? 2 : 1;
 $art        = in_array($params->get('fallback_art', 'tide'), ['gradient', 'tide', 'shore'], true) ? $params->get('fallback_art', 'tide') : 'tide';
 $freshDays  = max(0, (int) $params->get('fresh_days', 14));
 $freshFrom  = $freshDays ? time() - $freshDays * 86400 : PHP_INT_MAX;
-$freshText  = $e(Text::_('MOD_TIDEWRACK_FRESH_BADGE'));
+$freshText  = $w('txt_fresh', 'MOD_TIDEWRACK_FRESH_BADGE');
 $showCast   = (int) $params->get('cast_line', 1);
 $readMarks  = (int) $params->get('read_marks', 1);
 $staffBtn   = $extras && (int) $params->get('extras_button', 1);
 $staffText  = trim((string) $params->get('extras_button_text', '')) !== '' ? $e(trim((string) $params->get('extras_button_text'))) : Text::_('MOD_TIDEWRACK_STAFF');
 $showImg    = $imgOnly || (int) $params->get('show_image', 1);
 $showBadge  = (int) $params->get('featured_badge', 1);
-$badgeText  = $e(Text::_('MOD_TIDEWRACK_FEATURED_BADGE'));
+$badgeText  = $w('txt_featured', 'MOD_TIDEWRACK_FEATURED_BADGE');
 $hasBar     = $hasChips || $showSearch || $showSort || $showView || $showCast || $readMarks || $staffBtn;
 $hasEndRow  = $modeToggle || $showClear || $readMarks || $staffBtn;
 $side       = $hasBar ? $side : '';
 $groupCount = (int) (bool) $showFilter + (int) (bool) $cats + (int) (bool) $years;
 
-// A sidebar takes a column's worth of room from the cards (from 992px; see the stylesheet).
-$colsWide = $side ? max(2, $cols - 1) : $cols;
+// From 992px a sidebar takes roughly a quarter of the width; Columns stays the maximum (see the stylesheet).
+$cardVw = floor(($side ? 72 : 100) / $cols);
 $sizes = [
-    'grid'         => '(min-width: 992px) ' . floor(100 / $colsWide) . 'vw, (min-width: 576px) 50vw, 100vw',
-    'masonry'      => '(min-width: 992px) ' . floor(100 / $colsWide) . 'vw, (min-width: 576px) 50vw, 100vw',
-    'contactsheet' => '(min-width: 992px) ' . floor(100 / $colsWide) . 'vw, (min-width: 576px) 50vw, 100vw',
-    'frontpage'    => '(min-width: 992px) ' . floor(100 / $colsWide) . 'vw, (min-width: 576px) 50vw, 100vw',
+    'grid'         => '(min-width: 992px) ' . $cardVw . 'vw, (min-width: 576px) 50vw, 100vw',
+    'masonry'      => '(min-width: 992px) ' . $cardVw . 'vw, (min-width: 576px) 50vw, 100vw',
+    'contactsheet' => '(min-width: 992px) ' . $cardVw . 'vw, (min-width: 576px) 50vw, 100vw',
+    'frontpage'    => '(min-width: 992px) ' . $cardVw . 'vw, (min-width: 576px) 50vw, 100vw',
     'tideline'     => '(min-width: 768px) 45vw, 100vw',
-    'list'         => $imgOnly ? '(min-width: 576px) 50vw, 100vw' : ($listCols === 2 ? '(min-width: 992px) 20vw, (min-width: 576px) 240px, 100vw' : '(min-width: 576px) 240px, 100vw'),
+    'list'         => $imgOnly ? ($listCols === 2 ? '(min-width: 992px) 50vw, 100vw' : '100vw') : ($listCols === 2 ? '(min-width: 992px) 20vw, (min-width: 576px) 240px, 100vw' : '(min-width: 576px) 240px, 100vw'),
     'table'        => '96px',
 ][$style];
 
+$caught = $wRaw('txt_caught', 'MOD_TIDEWRACK_JS_CAUGHT');
 $strings = [
     'showing'     => Text::_('MOD_TIDEWRACK_JS_SHOWING'),
     'showing-one' => Text::_('MOD_TIDEWRACK_JS_SHOWING_ONE'),
-    'none'        => Text::_('MOD_TIDEWRACK_JS_NONE'),
+    'none'        => $wRaw('txt_none', 'MOD_TIDEWRACK_JS_NONE'),
     'filter-on'   => Text::_('MOD_TIDEWRACK_JS_FILTER_ON'),
-    'caught'      => Text::_('MOD_TIDEWRACK_JS_CAUGHT'),
+    'caught'      => strpos($caught, '%s') === false ? $caught . ' %s' : $caught,
     'gauge'       => Text::_('MOD_TIDEWRACK_GAUGE'),
 ];
 
@@ -137,8 +151,8 @@ if ($popup) {
         'prev'    => Text::_('MOD_TIDEWRACK_POP_PREV'),
         'next'    => Text::_('MOD_TIDEWRACK_POP_NEXT'),
         'page'    => Text::_('MOD_TIDEWRACK_POP_PAGE'),
-        'loading' => Text::_('MOD_TIDEWRACK_POP_LOADING'),
-        'failed'  => Text::_('MOD_TIDEWRACK_POP_FAILED'),
+        'loading' => $wRaw('txt_loading', 'MOD_TIDEWRACK_POP_LOADING'),
+        'failed'  => $wRaw('txt_failed', 'MOD_TIDEWRACK_POP_FAILED'),
         'pos'     => Text::_('MOD_TIDEWRACK_POP_POS'),
     ];
 }
@@ -159,6 +173,9 @@ $classes[] = $imgOnly && !$imgBadges ? 'twk--nobadges' : '';
 $classes[] = $side ? 'twk--side twk--side-' . $side : '';
 $classes[] = $groupCount > 1 ? 'twk--groups' : '';
 $classes[] = $popup ? 'twk--popup' : '';
+$classes[] = (int) $params->get('deco', 1) ? '' : 'twk--plain';
+$classes[] = (int) $params->get('more_motion', 1) ? '' : 'twk--calm-more';
+$classes[] = (int) $params->get('gauge', 1) ? '' : 'twk--nogauge';
 $classes[] = (string) $params->get('moduleclass_sfx', '');
 
 /** One row of filter chips: tags, categories or years. */
@@ -176,7 +193,9 @@ $chipGroup = static function (string $facet, string $label, string $aria, array 
 };
 
 /** The picture area: photo, generated art or gradient, with badges. */
-$mediaHtml = static function ($item, int $i, bool $fresh, string $extraClass = '') use ($e, $art, $sizes, $showBadge, $badgeText, $freshText, $readMarks): string {
+$readText = $w('txt_readmark', 'MOD_TIDEWRACK_READMARK');
+
+$mediaHtml = static function ($item, int $i, bool $fresh, string $extraClass = '') use ($e, $art, $sizes, $showBadge, $badgeText, $freshText, $readMarks, $readText): string {
     $img  = $item->image;
     $html = '<div class="twk-media' . $extraClass . (!$img && $art !== 'gradient' ? ' twk-media--art' : '') . '" style="--twk-hue:' . (($item->id * 47) % 360) . '">';
 
@@ -190,7 +209,7 @@ $mediaHtml = static function ($item, int $i, bool $fresh, string $extraClass = '
 
     if ($readMarks) {
         // Picture-only cards have no meta line, so the Beachcombed mark sits on the picture (hidden otherwise).
-        $html .= '<span class="twk-readmark twk-readmark--pic" data-twk-readmark hidden>' . Text::_('MOD_TIDEWRACK_READMARK') . '</span>';
+        $html .= '<span class="twk-readmark twk-readmark--pic" data-twk-readmark hidden>' . $readText . '</span>';
     }
 
     if ($img) {
@@ -208,7 +227,7 @@ $mediaHtml = static function ($item, int $i, bool $fresh, string $extraClass = '
     return $html . '</div>';
 };
 
-$readmarkHtml = '<span class="twk-readmark" data-twk-readmark hidden><svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M8 2C4.5 2 2 5 2 8.5 2 11 3.6 13 5 14h6c1.4-1 3-3 3-5.5C14 5 11.5 2 8 2Zm0 0v12M5 4.2 6.4 14M11 4.2 9.6 14"/></svg>' . Text::_('MOD_TIDEWRACK_READMARK') . '</span>';
+$readmarkHtml = '<span class="twk-readmark" data-twk-readmark hidden><svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M8 2C4.5 2 2 5 2 8.5 2 11 3.6 13 5 14h6c1.4-1 3-3 3-5.5C14 5 11.5 2 8 2Zm0 0v12M5 4.2 6.4 14M11 4.2 9.6 14"/></svg>' . $readText . '</span>';
 
 $tagList = static function ($item) use ($e, $showFilter): string {
     $html = '<ul class="twk-tags">';
@@ -263,14 +282,14 @@ $cardData = static function ($item) use ($e): string {
 <?php if ($hasBar) : ?>
     <div class="twk-bar" role="region" aria-labelledby="<?php echo $uid; ?>-bar" hidden>
         <div class="twk-bar-head">
-            <p class="twk-bar-title" id="<?php echo $uid; ?>-bar"><?php echo Text::_('MOD_TIDEWRACK_BAR_LABEL'); ?></p>
+            <p class="twk-bar-title" id="<?php echo $uid; ?>-bar"><?php echo $w('txt_bar', 'MOD_TIDEWRACK_BAR_LABEL'); ?></p>
             <div class="twk-gauge" aria-hidden="true"><span class="twk-gauge-text" data-twk-gauge-text></span><span class="twk-gauge-tank"><span class="twk-gauge-water" data-twk-gauge></span></span></div>
         </div>
         <div class="twk-bar-row">
 <?php if ($showSearch) : ?>
             <div class="twk-search">
-                <label class="visually-hidden" for="<?php echo $uid; ?>-q"><?php echo Text::_('MOD_TIDEWRACK_SEARCH_PLACEHOLDER'); ?></label>
-                <input class="form-control form-control-sm" type="search" id="<?php echo $uid; ?>-q" data-twk-q placeholder="<?php echo $e(Text::_('MOD_TIDEWRACK_SEARCH_PLACEHOLDER')); ?>" autocomplete="off">
+                <label class="visually-hidden" for="<?php echo $uid; ?>-q"><?php echo $w('txt_search', 'MOD_TIDEWRACK_SEARCH_PLACEHOLDER'); ?></label>
+                <input class="form-control form-control-sm" type="search" id="<?php echo $uid; ?>-q" data-twk-q placeholder="<?php echo $e($wRaw('txt_search', 'MOD_TIDEWRACK_SEARCH_PLACEHOLDER')); ?>" autocomplete="off">
             </div>
 <?php endif; ?>
 <?php if ($showSort) : ?>
@@ -290,7 +309,7 @@ $cardData = static function ($item) use ($e): string {
             </div>
 <?php endif; ?>
 <?php if ($showCast) : ?>
-            <button type="button" class="btn btn-sm btn-outline-secondary twk-cast" data-twk-cast><svg class="twk-cast-hook" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M9 1v8.5a3.5 3.5 0 1 1-7 0V8l2 2"/><circle cx="9" cy="1.6" r="1.1"/></svg><?php echo Text::_('MOD_TIDEWRACK_CAST'); ?></button>
+            <button type="button" class="btn btn-sm btn-outline-secondary twk-cast" data-twk-cast><svg class="twk-cast-hook" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M9 1v8.5a3.5 3.5 0 1 1-7 0V8l2 2"/><circle cx="9" cy="1.6" r="1.1"/></svg><?php echo $w('txt_cast', 'MOD_TIDEWRACK_CAST'); ?></button>
 <?php endif; ?>
         </div>
 <?php if ($showFilter) : ?>
@@ -320,7 +339,7 @@ $cardData = static function ($item) use ($e): string {
             <button type="button" class="btn btn-sm btn-link twk-staff" data-twk-staff><svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M8 1.5 9.4 6.6 14.5 8 9.4 9.4 8 14.5 6.6 9.4 1.5 8 6.6 6.6Z"/></svg><?php echo $staffText; ?></button>
 <?php endif; ?>
 <?php if ($readMarks) : ?>
-            <button type="button" class="btn btn-sm btn-link twk-forget" data-twk-forget hidden><?php echo Text::_('MOD_TIDEWRACK_FORGET'); ?><span class="visually-hidden"> <?php echo Text::_('MOD_TIDEWRACK_FORGET_SR'); ?></span></button>
+            <button type="button" class="btn btn-sm btn-link twk-forget" data-twk-forget hidden><?php echo $w('txt_forget', 'MOD_TIDEWRACK_FORGET'); ?><span class="visually-hidden"> <?php echo Text::_('MOD_TIDEWRACK_FORGET_SR'); ?></span></button>
 <?php endif; ?>
         </div>
 <?php endif; ?>
@@ -460,14 +479,14 @@ $cardData = static function ($item) use ($e): string {
 
 <?php if ($extras) : ?>
     <div class="twk-empty-wrap" data-twk-empty hidden><?php echo $mascots([
-        'tancho' => [Text::_('MOD_TIDEWRACK_NONE_LEAD'), Text::_('MOD_TIDEWRACK_NONE_TANCHO')],
-        'ziggy'  => [Text::_('MOD_TIDEWRACK_NONE_ZIGGY_LEAD'), Text::_('MOD_TIDEWRACK_NONE_ZIGGY')],
+        'tancho' => [Text::_('MOD_TIDEWRACK_NONE_LEAD'), trim((string) $params->get('txt_none', '')) !== '' ? $w('txt_none', '') : Text::_('MOD_TIDEWRACK_NONE_TANCHO')],
+        'ziggy'  => [Text::_('MOD_TIDEWRACK_NONE_ZIGGY_LEAD'), trim((string) $params->get('txt_none', '')) !== '' ? $w('txt_none', '') : Text::_('MOD_TIDEWRACK_NONE_ZIGGY')],
     ]); ?></div>
 <?php else : ?>
-    <p class="twk-empty" data-twk-empty hidden><?php echo Text::_('MOD_TIDEWRACK_JS_NONE'); ?></p>
+    <p class="twk-empty" data-twk-empty hidden><?php echo $w('txt_none', 'MOD_TIDEWRACK_JS_NONE'); ?></p>
 <?php endif; ?>
     <div class="twk-more-wrap">
-        <button type="button" class="btn btn-outline-primary twk-more" data-twk-more hidden><?php echo Text::_('MOD_TIDEWRACK_JS_MORE'); ?></button>
+        <button type="button" class="btn btn-outline-primary twk-more" data-twk-more hidden><?php echo $w('txt_more', 'MOD_TIDEWRACK_JS_MORE'); ?></button>
     </div>
     <p class="visually-hidden" aria-live="polite" data-twk-status></p>
 </div>

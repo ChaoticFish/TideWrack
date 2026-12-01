@@ -2,7 +2,7 @@
 
 **Sorts what washes up.** A lightweight Joomla module that pulls articles from chosen categories into filterable, sortable cards with seven layouts.
 
-By Chaotic Fish Design Studio · Version 1.2.0 · Joomla 5 and 6 · PHP 8.2+ · GPL v2 or later
+By Chaotic Fish Design Studio · Version 1.3.0 · Joomla 5 and 6 · PHP 8.2+ · GPL v2 or later
 
 ---
 
@@ -30,7 +30,7 @@ The installer checks PHP and Joomla first and stops with a plain message if eith
 
 ## Install
 
-1. Extensions → Install → upload `mod_tidewrack-1.2.0.zip`.
+1. Extensions → Install → upload `mod_tidewrack-1.3.0.zip`.
 2. Content → Site Modules → New → **Tidewrack**.
 3. Pick at least one category, assign a position and menu items, save.
 
@@ -173,11 +173,26 @@ Notes:
 - **Masonry reads across the rows**: newest top-left, the next one beside it. The script lays it out on a fine CSS grid and re-measures as images load or the window resizes. Without JavaScript it falls back to plain CSS columns, which read *down* each column instead.
 - The Contact Sheet scrawl uses **Caveat** when the site already loads it (the CFD sites do), then Marker Felt (Mac), Segoe Print (Windows) or the system's cursive font. Tidewrack loads no web font itself. `font-size-adjust` evens out the sizes between those fonts. Set `--twk-scrawl` on `.twk` to use another font.
 - Layouts take their colours from Bootstrap variables, so light and dark colour modes both work.
-- **Picture only** works with Grid, Front Page (the lead becomes a wide banner), Contact Sheet, Tide Line, Magazine List (it becomes a grid of pictures) and Masonry. Intro, meta and tags are left out of view but stay in the page, so search and filters work as before.
+- **Picture only** works with Grid, Front Page (the lead becomes a wide banner), Contact Sheet, Tide Line, Magazine List (one or two columns of wide pictures, following Magazine List Columns) and Masonry. Intro, meta and tags are left out of view but stay in the page, so search and filters work as before.
+
+## Theme and Wording
+
+Tidewrack's defaults are beach-themed. The **Theme and Wording** tab turns that off piece by piece:
+
+| Setting | Default | What it does |
+|---|---|---|
+| Beach Decorations | Yes | Wavy top edges on the sidebar and the pop-up, the hook/shell/sparkle icons on buttons and marks, the bobber while an article loads, the sea-coloured gauge. No: plain edges, no icons, a plain gauge. |
+| Show More Animation | Yes | The wave across the Show More button and cards rising in turn. No: new cards simply fade in. Reduced-motion visitors never get either. |
+| Result Gauge | Yes | The "7 of 24" bar in the sidebar. |
+| Wording boxes | empty | Your own words for: Featured badge, New Article badge (*Fresh catch*), Read Mark (*Beachcombed*), Clear Read Marks (*Smooth the sand*), Random Article button (*Cast a line*) and its screen-reader announcement (`%s` = title), Show More (*Bring in the next tide*), Nothing Matches, No Articles Yet, Pop-up Loading (*Reeling it in…*), Pop-up Failed (*This one got away…*), Search placeholder, Filter heading. Empty keeps the default, which shows greyed inside the box. |
+
+The other seaside features have their own switches elsewhere: New Article Badge days (0 = off), Read Marks, Cast a Line Button, No-Image Art (Gradient is plain), and Extras (the staff, the mascots in empty states and the staff button, whose text is on the Extras tab). Joomla's Language Overrides still work for every other string.
+
+A plain, non-beach setup: Beach Decorations No, Show More Animation No, No-Image Art Gradient, Extras No, and wording such as *New*, *Read*, *Clear read marks*, *Surprise me*, *Show more*, *Loading…*.
 
 ## Filters on the side
 
-From 992px wide, *Filter Position: Left* or *Right* puts the whole filter bar in a panel beside the cards: search and sort at full width, each chip row under a small heading, and a **tide gauge** that fills with how many articles match ("7 of 24"). The panel sticks while the cards scroll (it scrolls on its own if it is taller than the window) and keeps *Sidebar Top Offset* clear above it. Cards lose a column to make room (3 → 2, 4 → 3). Below 992px the filters go back on top.
+From 992px wide, *Filter Position: Left* or *Right* puts the whole filter bar in a panel beside the cards: search and sort at full width, each chip row under a small heading, and a **tide gauge** that fills with how many articles match ("7 of 24"). The panel sticks while the cards scroll (it scrolls on its own if it is taller than the window) and keeps *Sidebar Top Offset* clear above it. Columns is a maximum: cards keep that many columns unless each would be narrower than `--twk-card-min` (13rem), then they drop one. Measured with a 17rem sidebar and the module full width: 4 columns from about 1280px, 3 from about 1024px. Below 992px the filters go back on top.
 
 The panel uses Bootstrap's `--bs-tertiary-bg` and border colours, so it follows light and dark modes. Set `--twk-side` on `.twk` to change its width (default `17rem`). It is a region named *Filter articles*, and each chip row is a labelled group.
 

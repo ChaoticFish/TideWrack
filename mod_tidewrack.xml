@@ -6,7 +6,7 @@
 	<creationDate>2026-10</creationDate>
 	<copyright>(C) 2026 Chaotic Fish Design Studio</copyright>
 	<license>GNU General Public License version 2 or later; see LICENSE.txt</license>
-	<version>1.2.0</version>
+	<version>1.3.0</version>
 	<description>MOD_TIDEWRACK_XML_DESCRIPTION</description>
 	<scriptfile>script.php</scriptfile>
 	<namespace path="src">ChaoticFishDesign\Module\Tidewrack</namespace>
@@ -217,6 +217,35 @@
 				</field>
 				<field name="srcset_sizes" type="text" default="" showon="srcset:1" label="MOD_TIDEWRACK_SRCSETSIZES_LABEL" description="MOD_TIDEWRACK_SRCSETSIZES_DESC" />
 				<field name="srcset_folder" type="text" default="images/_sized" showon="srcset:1" label="MOD_TIDEWRACK_SRCSETFOLDER_LABEL" description="MOD_TIDEWRACK_SRCSETFOLDER_DESC" />
+			</fieldset>
+
+			<fieldset name="theme" label="MOD_TIDEWRACK_FIELDSET_THEME">
+				<field name="deco" type="radio" default="1" label="MOD_TIDEWRACK_DECO_LABEL" description="MOD_TIDEWRACK_DECO_DESC">
+					<option value="1">JYES</option>
+					<option value="0">JNO</option>
+				</field>
+				<field name="more_motion" type="radio" default="1" label="MOD_TIDEWRACK_MOREMOTION_LABEL" description="MOD_TIDEWRACK_MOREMOTION_DESC">
+					<option value="1">JYES</option>
+					<option value="0">JNO</option>
+				</field>
+				<field name="gauge" type="radio" default="1" showon="filter_position!:top" label="MOD_TIDEWRACK_GAUGE_LABEL" description="MOD_TIDEWRACK_GAUGE_DESC">
+					<option value="1">JYES</option>
+					<option value="0">JNO</option>
+				</field>
+				<field name="wording_note" type="note" label="MOD_TIDEWRACK_WORDING_NOTE_LABEL" description="MOD_TIDEWRACK_WORDING_NOTE_DESC" />
+				<field name="txt_featured" type="text" default="" filter="string" maxlength="160" hint="MOD_TIDEWRACK_FEATURED_BADGE" label="MOD_TIDEWRACK_TXT_FEATURED_LABEL" description="MOD_TIDEWRACK_TXT_FEATURED_DESC" />
+				<field name="txt_fresh" type="text" default="" filter="string" maxlength="160" hint="MOD_TIDEWRACK_FRESH_BADGE" label="MOD_TIDEWRACK_TXT_FRESH_LABEL" description="MOD_TIDEWRACK_TXT_FRESH_DESC" />
+				<field name="txt_readmark" type="text" default="" filter="string" maxlength="160" hint="MOD_TIDEWRACK_READMARK" label="MOD_TIDEWRACK_TXT_READMARK_LABEL" description="MOD_TIDEWRACK_TXT_READMARK_DESC" />
+				<field name="txt_forget" type="text" default="" filter="string" maxlength="160" hint="MOD_TIDEWRACK_FORGET" label="MOD_TIDEWRACK_TXT_FORGET_LABEL" description="MOD_TIDEWRACK_TXT_FORGET_DESC" />
+				<field name="txt_cast" type="text" default="" filter="string" maxlength="160" hint="MOD_TIDEWRACK_CAST" label="MOD_TIDEWRACK_TXT_CAST_LABEL" description="MOD_TIDEWRACK_TXT_CAST_DESC" />
+				<field name="txt_caught" type="text" default="" filter="string" maxlength="160" hint="MOD_TIDEWRACK_JS_CAUGHT" label="MOD_TIDEWRACK_TXT_CAUGHT_LABEL" description="MOD_TIDEWRACK_TXT_CAUGHT_DESC" />
+				<field name="txt_more" type="text" default="" filter="string" maxlength="160" hint="MOD_TIDEWRACK_JS_MORE" label="MOD_TIDEWRACK_TXT_MORE_LABEL" description="MOD_TIDEWRACK_TXT_MORE_DESC" />
+				<field name="txt_none" type="text" default="" filter="string" maxlength="160" hint="MOD_TIDEWRACK_JS_NONE" label="MOD_TIDEWRACK_TXT_NONE_LABEL" description="MOD_TIDEWRACK_TXT_NONE_DESC" />
+				<field name="txt_no_items" type="text" default="" filter="string" maxlength="160" hint="MOD_TIDEWRACK_NO_ITEMS" label="MOD_TIDEWRACK_TXT_NO_ITEMS_LABEL" description="MOD_TIDEWRACK_TXT_NO_ITEMS_DESC" />
+				<field name="txt_loading" type="text" default="" filter="string" maxlength="160" hint="MOD_TIDEWRACK_POP_LOADING" label="MOD_TIDEWRACK_TXT_LOADING_LABEL" description="MOD_TIDEWRACK_TXT_LOADING_DESC" />
+				<field name="txt_failed" type="text" default="" filter="string" maxlength="160" hint="MOD_TIDEWRACK_POP_FAILED" label="MOD_TIDEWRACK_TXT_FAILED_LABEL" description="MOD_TIDEWRACK_TXT_FAILED_DESC" />
+				<field name="txt_search" type="text" default="" filter="string" maxlength="160" hint="MOD_TIDEWRACK_SEARCH_PLACEHOLDER" label="MOD_TIDEWRACK_TXT_SEARCH_LABEL" description="MOD_TIDEWRACK_TXT_SEARCH_DESC" />
+				<field name="txt_bar" type="text" default="" filter="string" maxlength="160" hint="MOD_TIDEWRACK_BAR_LABEL" label="MOD_TIDEWRACK_TXT_BAR_LABEL" description="MOD_TIDEWRACK_TXT_BAR_DESC" />
 			</fieldset>
 
 			<fieldset name="advanced">

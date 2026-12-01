@@ -1,5 +1,5 @@
 /*!
- * Tidewrack 1.2.0 — Chaotic Fish Design Studio
+ * Tidewrack 1.3.0 — Chaotic Fish Design Studio
  * Client-side tag filtering, search, sort and reveal for mod_tidewrack.
  * No dependencies. Every module instance on a page runs independently.
  */
@@ -408,9 +408,11 @@
 	Tidewrack.prototype.showMore = function () {
 		var before = this.visible.length;
 		var btn = this.more$;
+		var calm = this.root.classList.contains('twk--calm-more');
 		this.shown += this.step;
-		this.stagger = true;
-		if (btn && !reduced.matches) {
+		// Show More Animation off (twk--calm-more): no wave on the button, new cards just fade in.
+		this.stagger = !calm;
+		if (btn && !calm && !reduced.matches) {
 			btn.classList.remove('twk-more--rolling');
 			void btn.offsetWidth;
 			btn.classList.add('twk-more--rolling');

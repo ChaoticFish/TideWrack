@@ -11,6 +11,8 @@
 .demo-panel .form-label{font-size:.8rem;font-weight:600;letter-spacing:.04em;margin-bottom:.25rem;text-transform:uppercase}
 .demo-hint{color:var(--bs-secondary-color);flex-basis:100%;font-size:.9rem;margin:0}
 .demo-hint kbd{font-size:.8rem}
+.demo-panel select:disabled{opacity:.45}
+.demo-panel div:has(>select:disabled) .form-label{opacity:.55}
 </style>
 </head>
 <body>
@@ -41,9 +43,19 @@
 <select class="form-select form-select-sm" id="demo-lcols"><option selected>1</option><option>2</option></select></div>
 <div><label class="form-label" for="demo-art">No-image art</label>
 <select class="form-select form-select-sm" id="demo-art"><option value="tide" selected>Tide</option><option value="shore">Shoreline</option><option value="gradient">Gradient</option></select></div>
+<div><label class="form-label" for="demo-deco">Beach decorations</label>
+<select class="form-select form-select-sm" id="demo-deco"><option value="1" selected>On</option><option value="0">Off</option></select></div>
+<div><label class="form-label" for="demo-motion">Show more animation</label>
+<select class="form-select form-select-sm" id="demo-motion"><option value="1" selected>On</option><option value="0">Off</option></select></div>
+<div><label class="form-label" for="demo-gauge">Result gauge</label>
+<select class="form-select form-select-sm" id="demo-gauge"><option value="1" selected>On</option><option value="0">Off</option></select></div>
+<div><label class="form-label" for="demo-words">Wording</label>
+<select class="form-select form-select-sm" id="demo-words"><option value="beach" selected>Beach (default)</option><option value="plain">Plain (example)</option></select></div>
 <div><label class="form-label" for="demo-theme">Theme</label>
 <select class="form-select form-select-sm" id="demo-theme"><option value="light" selected>Light</option><option value="dark">Dark</option></select></div>
 <p class="demo-hint">Click a card to read it in the pop-up; <kbd>&larr;</kbd> <kbd>&rarr;</kbd> step through the articles that match your filters, and the address bar keeps your place, so the link opens the same article. The sidebar sticks beside the cards from 992px wide; narrower, it goes back on top. Three sample articles have no image, so they show the no-image art.</p>
+<p class="demo-hint">Columns: Grid, Front Page, Contact Sheet and Masonry use the Columns setting. With the filters in a sidebar, Columns is a maximum: the cards keep that many columns unless each would get narrower than about 13rem, then they drop one. Tide Line is always two sides of its spine, Magazine List uses Magazine columns (picture-only, it becomes one or two columns of wide pictures), and Table is rows. Settings that don't apply to the chosen layout are greyed out.</p>
+<p class="demo-hint">Theme: every seaside touch can be switched off, and every piece of wording Tidewrack adds can be changed on the module's Theme and Wording tab. <em>Plain</em> shows one example set of words.</p>
 <p class="demo-hint">The staff: press <em>Do not press</em>, or type <kbd>fishie</kbd>, <kbd>claude</kbd>, <kbd>kokido</kbd>, <kbd>hawke</kbd> or <kbd>tancho</kbd> anywhere outside the search box. Filter down to nothing to meet Tancho or Ziggy.</p>
 </section>
 <div id="demo-slot">{{MODULE}}</div>
@@ -74,7 +86,32 @@ var ART={{ART}};
 var slot=document.getElementById('demo-slot');
 var layouts=['grid','frontpage','contactsheet','tideline','list','masonry','table'];
 function val(id){return document.getElementById(id).value;}
+// Grey out the settings the chosen layout ignores, as the module's own settings hide them.
+function sync(){
+var style=val('demo-style');
+var pics=val('demo-content')!=='full';
+var cols=['grid','frontpage','contactsheet','masonry'].indexOf(style)!==-1;
+document.getElementById('demo-cols').disabled=!cols;
+document.getElementById('demo-lcols').disabled=style==='table';
+document.getElementById('demo-gauge').disabled=!val('demo-side');
+document.getElementById('demo-content').disabled=style==='table';
+}
+// The module writes the admin's wording into the page; the demo swaps one example set in after the fact.
+var PLAIN={fresh:'New',read:'Read',forget:'Clear read marks',cast:'Surprise me',more:'Show more',none:'No articles match those filters.',
+caught:'Picked: %s',loading:'Loading\u2026',failed:'This article could not be loaded. Open it on its own page instead.'};
+function lastText(el,text){if(!el){return;}var n=[].filter.call(el.childNodes,function(c){return c.nodeType===3&&c.textContent.trim();}).pop();if(n){n.textContent=text;}else{el.appendChild(document.createTextNode(text));}}
+function plainWords(root){
+root.querySelectorAll('.twk-badge--fresh').forEach(function(b){b.textContent=PLAIN.fresh;});
+root.querySelectorAll('[data-twk-readmark]').forEach(function(m){lastText(m,PLAIN.read);});
+lastText(root.querySelector('[data-twk-forget]'),PLAIN.forget);
+lastText(root.querySelector('[data-twk-cast]'),PLAIN.cast);
+lastText(root.querySelector('[data-twk-more]'),PLAIN.more);
+root.querySelectorAll('p.twk-empty').forEach(function(p){p.textContent=PLAIN.none;});
+root.querySelectorAll('.twk-mascot p').forEach(function(p){lastText(p,' '+PLAIN.none);});
+['caught','loading','failed','none'].forEach(function(k){root.setAttribute('data-twk-s-'+k,PLAIN[k]);});
+}
 function build(){
+sync();
 var style=val('demo-style');
 var tpl=document.getElementById(style==='table'?'demo-table':'demo-cards');
 var box=document.createElement('div');
@@ -94,6 +131,10 @@ root.classList.remove('twk--side','twk--side-left','twk--side-right');
 if(side){root.classList.add('twk--side','twk--side-'+side);root.style.setProperty('--twk-sticky-top','16px');}
 if(val('demo-click')==='page'){root.removeAttribute('data-twk-popup');root.classList.remove('twk--popup');}
 root.setAttribute('data-twk-featfirst',val('demo-feat'));
+root.classList.toggle('twk--plain',val('demo-deco')==='0');
+root.classList.toggle('twk--calm-more',val('demo-motion')==='0');
+root.classList.toggle('twk--nogauge',val('demo-gauge')==='0');
+if(val('demo-words')==='plain'){plainWords(root);}
 if(val('demo-chips')==='0'){root.querySelectorAll('.twk-group--cat,.twk-group--year').forEach(function(g){g.remove();});root.classList.remove('twk--groups');}
 var view=root.querySelector('.twk-view');
 if(view){var b=view.querySelector('[data-twk-view]');b.setAttribute('data-twk-view',style);view.hidden=style==='list';}
@@ -108,7 +149,8 @@ slot.innerHTML='';
 slot.appendChild(root);
 window.TidewrackBoot();
 }
-['demo-style','demo-content','demo-side','demo-click','demo-chips','demo-feat','demo-cols','demo-lcols','demo-art'].forEach(function(id){document.getElementById(id).addEventListener('change',build);});
+['demo-style','demo-content','demo-side','demo-click','demo-chips','demo-feat','demo-cols','demo-lcols','demo-art','demo-deco','demo-motion','demo-gauge','demo-words'].forEach(function(id){document.getElementById(id).addEventListener('change',build);});
+sync();
 document.getElementById('demo-theme').addEventListener('change',function(e){document.documentElement.setAttribute('data-bs-theme',e.target.value);});
 })();
 </script>

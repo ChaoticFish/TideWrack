@@ -2,6 +2,21 @@
 
 All notable changes to Tidewrack (mod_tidewrack).
 
+## 1.3.0 — 2026-12-01
+
+### Added
+- **Theme and Wording tab**, for sites that don't follow the beach theme:
+  - **Beach Decorations** (on by default): the wavy edges on the sidebar and pop-up, the hook, shell and sparkle icons, the bobber while an article loads, and the sea-coloured gauge. Off gives plain edges and no icons.
+  - **Show More Animation** (on by default): the wave on the Show More button and the cards rising in turn. Off: new cards just fade in.
+  - **Result Gauge** (on by default) for the sidebar.
+  - **Wording:** your own text for the Featured and Fresh catch badges, the Beachcombed mark, *Smooth the sand*, *Cast a line* and what screen readers hear when it picks an article, *Bring in the next tide*, the nothing-matches and no-articles messages, the pop-up's loading and failed messages, the search box placeholder and the filter heading. Empty boxes keep the default, shown inside each box.
+- Every other seaside feature already had its own switch: New Article Badge days (0 = off), Read Marks, Cast a Line, No-Image Art (Gradient = plain), Extras and the staff button.
+
+### Changed
+- **Sidebar columns:** with the filters in a sidebar, Columns is now a maximum. Cards keep the number you chose and only drop a column when each would be narrower than about 13rem (`--twk-card-min`). In 1.2.0 the sidebar always took one (3 became 2, 4 became 3).
+- **Picture-only Magazine List** follows Magazine List Columns: one or two columns of wide pictures, instead of borrowing the Columns setting the settings screen hides for that layout.
+- New Article Badge is the setting's name for what the board shows as *Fresh catch* by default.
+
 ## 1.2.0 — 2026-11-24
 
 ### Added

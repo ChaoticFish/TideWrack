@@ -51,7 +51,7 @@ final class Dispatcher extends AbstractModuleDispatcher implements HelperFactory
         // Classic asset loading: WebAssetManager registration conflicted with T4 on the CFD sites.
         $doc   = $app->getDocument();
         $media = Uri::root(true) . '/media/mod_tidewrack/';
-        $ver   = '1.2.0';
+        $ver   = '1.3.0';
         $doc->addStyleSheet($media . 'css/tidewrack.min.css', ['version' => $ver]);
         $doc->addScript($media . 'js/tidewrack.min.js', ['version' => $ver], ['defer' => true]);
 

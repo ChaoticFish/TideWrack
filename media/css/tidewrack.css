@@ -1,4 +1,4 @@
-/*! Tidewrack 1.2.0 — Chaotic Fish Design Studio */
+/*! Tidewrack 1.3.0 — Chaotic Fish Design Studio */
 .twk{--twk-accent:var(--bs-primary,#0d6efd);--twk-bg:var(--bs-body-bg,#fff);--twk-border:var(--bs-border-color,#dee2e6);--twk-card:var(--bs-body-bg,#fff);--twk-cols:3;--twk-fg:var(--bs-body-color,#212529);--twk-gap:1.5rem;--twk-muted:var(--bs-secondary-color,#6c757d);--twk-radius:var(--bs-border-radius-lg,.5rem);--twk-scrawl:"Caveat","Marker Felt","Segoe Print","Bradley Hand","Chalkboard SE",cursive;--twk-shadow:0 1px 2px rgba(0,0,0,.06),0 4px 14px rgba(0,0,0,.06);--twk-shadow-up:0 2px 4px rgba(0,0,0,.08),0 12px 28px rgba(0,0,0,.12);color:var(--twk-fg);overflow-x:clip;position:relative}
 .twk--cols-2{--twk-cols:2}
 .twk--cols-3{--twk-cols:3}
@@ -202,9 +202,11 @@ button.twk-tag:hover,button.twk-tag:focus-visible,button.twk-tag:active,.twk-tag
 .twk--imgonly.twk--frontpage .twk-lead{flex-direction:column}
 .twk--imgonly.twk--frontpage .twk-lead .twk-media{aspect-ratio:21/9;border-radius:calc(var(--twk-radius) - 1px);flex:none;min-height:0}
 .twk--imgonly.twk--frontpage .twk-lead .twk-title{font-size:clamp(1.3rem,1rem + 1.2vw,2rem)}
-.twk--imgonly.twk--list .twk-items{grid-template-columns:repeat(var(--twk-cols),minmax(0,1fr))}
+.twk--imgonly.twk--list .twk-items{grid-template-columns:minmax(0,1fr)}
+.twk--imgonly.twk--lcols-2.twk--list .twk-items{grid-template-columns:repeat(2,minmax(0,1fr))}
 .twk--imgonly.twk--list .twk-card{flex-direction:column}
-.twk--imgonly.twk--list .twk-media{aspect-ratio:16/10;border-radius:calc(var(--twk-radius) - 1px);flex:none;min-height:0}
+.twk--imgonly.twk--list .twk-media{aspect-ratio:3/1;border-radius:calc(var(--twk-radius) - 1px);flex:none;min-height:0}
+.twk--imgonly.twk--lcols-2.twk--list .twk-media{aspect-ratio:2/1;flex:none}
 .twk-dialog{background:var(--twk-card);border:1px solid var(--twk-border);border-radius:calc(var(--twk-radius) + .25rem);box-shadow:0 24px 60px rgba(0,0,0,.35);color:var(--twk-fg);max-width:min(46rem,calc(100vw - 2rem));overflow:hidden;padding:0;width:100%}
 .twk-dialog[open]{animation:twk-pop-in .32s cubic-bezier(.2,.9,.3,1.15)}
 .twk-dialog::backdrop{-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);background:rgba(8,18,28,.55)}
@@ -231,6 +233,9 @@ button.twk-tag:hover,button.twk-tag:focus-visible,button.twk-tag:active,.twk-tag
 .twk-dialog-bob{animation:twk-bob .8s ease-in-out 6 alternate;background:linear-gradient(#e8412c 50%,#fff 50%);border:2px solid var(--twk-fg);border-radius:50%;display:block;flex:none;height:16px;width:16px}
 .twk-dialog-fail{margin:0;padding:2rem 0;text-align:center}
 html:has(.twk-dialog[open]){overflow:hidden}
+.twk--plain .twk-cast-hook,.twk--plain .twk-readmark>svg,.twk--plain .twk-staff>svg,.twk--plain .twk-dialog-bob,.twk--plain .twk-dialog-head::before,.twk--plain.twk--side>.twk-bar::before,.twk--nogauge .twk-gauge{display:none}
+.twk--plain .twk-dialog-head{padding-top:1.25rem}
+.twk--plain .twk-gauge-water{background:var(--twk-accent)}
 /* A11y Toolbar (mod_a11ytoolbar): High Contrast recolours everything, so pressed states invert; Reading Overlay tints every background, so pressed states and Contact Sheet keep theirs */
 html.a11y-contrast .twk-chip[aria-pressed=true],html.a11y-contrast .twk-tag[aria-pressed=true],html.a11y-contrast .twk .btn-outline-secondary.active,html.a11y-contrast .twk .btn-outline-secondary[aria-pressed=true],html.a11y-contrast .twk-badge,html.a11y-contrast .twk--contactsheet .twk-badge--fresh{background-color:var(--a11y-contrast-text,#fff)!important;color:var(--a11y-contrast-bg,#000)!important}
 html.a11y-contrast .twk :focus-visible,html.a11y-contrast .twk-card:has(.twk-link:focus-visible){outline-color:var(--a11y-contrast-link,#ff0)!important}
@@ -319,8 +324,8 @@ html.a11y-overlay .twk--contactsheet .twk-badge{background-color:rgba(21,20,18,.
 	.twk--side .twk-bar-row--end{align-items:flex-start;border-top:1px solid var(--twk-border);padding-top:.85rem}
 	.twk--side .twk-bar-row--end>.twk-mode{margin-right:0}
 	.twk--side .twk-bar-row--end .btn-link{padding-left:0}
-	.twk--side.twk--cols-3{--twk-cols:2}
-	.twk--side.twk--cols-4{--twk-cols:3}
+	.twk--side:not(.twk--tideline):not(.twk--list) .twk-items{grid-template-columns:repeat(auto-fit,minmax(max(var(--twk-card-min,13rem),calc((100% - (var(--twk-cols) - 1) * var(--twk-gap)) / var(--twk-cols))),1fr))}
+	.twk--plain.twk--side>.twk-bar{padding-top:1.1rem}
 	.twk--groups:not(.twk--side) .twk-group{align-items:baseline;flex-direction:row;gap:.75rem}
 	.twk--groups:not(.twk--side) .twk-group-label{flex:0 0 6.5rem}
 }
@@ -328,7 +333,8 @@ html.a11y-overlay .twk--contactsheet .twk-badge{background-color:rgba(21,20,18,.
 	.twk--lcols-2.twk--list .twk-media{flex-basis:38%;min-height:0}
 }
 @media (max-width: 991.98px) {
-	.twk--lcols-2.twk--list .twk-items{grid-template-columns:minmax(0,1fr)}
+	.twk--lcols-2.twk--list .twk-items,.twk--imgonly.twk--lcols-2.twk--list .twk-items{grid-template-columns:minmax(0,1fr)}
+	.twk--imgonly.twk--lcols-2.twk--list .twk-media{aspect-ratio:3/1;flex:none}
 	.twk--cols-3,.twk--cols-4{--twk-cols:2}
 	.twk--frontpage .twk-lead{flex-direction:column}
 	.twk--frontpage .twk-lead .twk-media{aspect-ratio:16/9;border-radius:calc(var(--twk-radius) - 1px) calc(var(--twk-radius) - 1px) 0 0;flex:none;min-height:0}
