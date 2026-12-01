@@ -14,6 +14,9 @@
  * @var  array                     $years
  * @var  string                    $ajax
  * @var  bool                      $failed
+ * @var  array                     $authors
+ * @var  array                     $fieldRows
+ * @var  bool                      $related
  */
 
 use ChaoticFishDesign\Module\Tidewrack\Site\Helper\TidewrackHelper;
@@ -90,16 +93,20 @@ $hLevel     = max(2, min(4, (int) $params->get('heading_level', 3)));
 $filtersOn  = (int) $params->get('show_filters', 1);
 $cats       = $filtersOn && isset($cats) && count($cats) > 1 ? $cats : [];
 $years      = $filtersOn && isset($years) && count($years) > 1 ? $years : [];
+$authors    = $filtersOn && isset($authors) && count($authors) > 1 ? $authors : [];
+$fieldRows  = $filtersOn && isset($fieldRows) ? $fieldRows : [];
+$related    = !empty($related);
 $showFilter = $filtersOn && $tags;
 $showSearch = $filtersOn && (int) $params->get('show_search', 1);
 $showSort   = (int) $params->get('sort_visitor', 1);
 $showView   = !in_array($style, ['list', 'table'], true) && (int) $params->get('view_toggle', 0);
 $modeToggle = $showFilter && (int) $params->get('mode_toggle', 1);
 $showCounts = (int) $params->get('show_counts', 1);
-$hasChips   = $showFilter || $cats || $years;
+$hasChips   = $showFilter || $cats || $years || $authors || $fieldRows;
 $showClear  = ($hasChips || $showSearch) && (int) $params->get('show_clear', 1);
 $tagMode    = $params->get('tag_mode', 'any') === 'all' ? 'all' : 'any';
-$sort       = $params->get('sort_default', 'pub_desc');
+// More Like This orders by most tags in common (the visitor can still re-sort).
+$sort       = $related ? 'shared_desc' : $params->get('sort_default', 'pub_desc');
 $dateType   = $params->get('date_type', 'published');
 $dateFmt    = $params->get('date_format', 'M j, Y') ?: 'M j, Y';
 $showTags   = (int) $params->get('show_tags', 1);
@@ -121,7 +128,40 @@ $badgeText  = $w('txt_featured', 'MOD_TIDEWRACK_FEATURED_BADGE');
 $hasBar     = $hasChips || $showSearch || $showSort || $showView || $showCast || $readMarks || $staffBtn;
 $hasEndRow  = $modeToggle || $showClear || $readMarks || $staffBtn;
 $side       = $hasBar ? $side : '';
-$groupCount = (int) (bool) $showFilter + (int) (bool) $cats + (int) (bool) $years;
+$groupCount = (int) (bool) $showFilter + (int) (bool) $cats + (int) (bool) $years + (int) (bool) $authors + count($fieldRows);
+
+// Custom fields shown on cards (and as Table columns), in the order picked: [id => label].
+$showFields = [];
+
+foreach (array_map('intval', (array) $params->get('fields_show', [])) as $fid) {
+    foreach ($items as $item) {
+        if (isset($item->fields[$fid])) {
+            $showFields[$fid] = $item->fields[$fid]->label;
+            break;
+        }
+    }
+}
+
+// Facets the script filters on; each card carries data-twk-<facet> (tags: data-twk-tags).
+$facets = array_merge(['tag', 'cat', 'year', 'author'], array_map(static fn ($r) => 'f' . $r->id, $fieldRows));
+
+// Start With Filters Picked, in the same form as a shared link's hash.
+$preset = [];
+$pTags  = array_values(array_filter(array_map('intval', (array) $params->get('preset_tags', []))));
+$pCats  = array_values(array_filter(array_map('intval', (array) $params->get('preset_cats', []))));
+$pYears = array_values(array_filter(array_map('intval', preg_split('/[^0-9]+/', (string) $params->get('preset_years', '')))));
+
+if ($pTags && $showFilter) {
+    $preset[] = 'tags=' . implode(',', $pTags);
+}
+
+if ($pCats && $cats) {
+    $preset[] = 'cats=' . implode(',', $pCats);
+}
+
+if ($pYears && $years) {
+    $preset[] = 'years=' . implode(',', $pYears);
+}
 
 // From 992px a sidebar takes roughly a quarter of the width; Columns stays the maximum (see the stylesheet).
 $cardVw = floor(($side ? 72 : 100) / $cols);
@@ -154,10 +194,12 @@ if ($popup) {
         'loading' => $wRaw('txt_loading', 'MOD_TIDEWRACK_POP_LOADING'),
         'failed'  => $wRaw('txt_failed', 'MOD_TIDEWRACK_POP_FAILED'),
         'pos'     => Text::_('MOD_TIDEWRACK_POP_POS'),
+        'copy'    => $wRaw('txt_copy', 'MOD_TIDEWRACK_POP_COPY'),
+        'copied'  => $wRaw('txt_copied', 'MOD_TIDEWRACK_POP_COPIED'),
     ];
 }
 
-$sortOptions = [
+$sortOptions = ($related ? ['shared_desc' => ''] : []) + [
     'pub_desc'  => 'MOD_TIDEWRACK_SORT_PUB_DESC',
     'pub_asc'   => 'MOD_TIDEWRACK_SORT_PUB_ASC',
     'mod_desc'  => 'MOD_TIDEWRACK_SORT_MOD_DESC',
@@ -248,6 +290,9 @@ $cardData = static function ($item) use ($e): string {
         . ' data-twk-cat="' . (int) $item->catid . '"'
         . ' data-twk-year="' . (int) $item->year . '"'
         . ' data-twk-ord="' . (int) $item->ord . '"'
+        . ' data-twk-author="' . $e($item->authorKey) . '"'
+        . ' data-twk-shared="' . (int) ($item->shared ?? 0) . '"'
+        . implode('', array_map(static fn ($f) => ' data-twk-f' . $f->id . '=" ' . implode(' ', $f->keys) . ' "', array_values($item->fields ?? [])))
         . ' data-twk-feat="' . ($item->featured ? 1 : 0) . '"'
         . ' data-twk-pub="' . $item->pubTs . '"'
         . ' data-twk-mod="' . $item->modTs . '"'
@@ -271,6 +316,12 @@ $cardData = static function ($item) use ($e): string {
     data-twk-readmarks="<?php echo $readMarks; ?>"
     data-twk-featfirst="<?php echo (int) $params->get('featured_first', 0); ?>"
     data-twk-datesort="<?php echo $dateType === 'modified' ? 'mod' : 'pub'; ?>"
+    data-twk-facets="<?php echo implode(' ', $facets); ?>"
+    data-twk-highlight="<?php echo (int) $params->get('highlight', 1); ?>"
+    data-twk-analytics="<?php echo (int) $params->get('analytics', 0); ?>"
+<?php if ($preset) : ?>
+    data-twk-preset="<?php echo $e(implode(';', $preset)); ?>"
+<?php endif; ?>
 <?php if ($popup) : ?>
     data-twk-popup="<?php echo $e($ajax ?? ''); ?>"
 <?php endif; ?>
@@ -297,7 +348,7 @@ $cardData = static function ($item) use ($e): string {
                 <label class="visually-hidden" for="<?php echo $uid; ?>-sort"><?php echo Text::_('MOD_TIDEWRACK_SORT_LABEL'); ?></label>
                 <select class="form-select form-select-sm" id="<?php echo $uid; ?>-sort" data-twk-sortsel>
 <?php foreach ($sortOptions as $val => $key) : ?>
-                    <option value="<?php echo $val; ?>"<?php echo $val === $sort ? ' selected' : ''; ?>><?php echo Text::_($key); ?></option>
+                    <option value="<?php echo $val; ?>"<?php echo $val === $sort ? ' selected' : ''; ?>><?php echo $val === 'shared_desc' ? $w('txt_related', 'MOD_TIDEWRACK_SORT_SHARED') : Text::_($key); ?></option>
 <?php endforeach; ?>
                 </select>
             </div>
@@ -324,6 +375,14 @@ $cardData = static function ($item) use ($e): string {
         <?php echo $chipGroup('year', Text::_('MOD_TIDEWRACK_GROUP_YEARS'), Text::_('MOD_TIDEWRACK_FILTER_YEARS'), $years); ?>
 
 <?php endif; ?>
+<?php if ($authors) : ?>
+        <?php echo $chipGroup('author', Text::_('MOD_TIDEWRACK_GROUP_AUTHORS'), Text::_('MOD_TIDEWRACK_FILTER_AUTHORS'), $authors); ?>
+
+<?php endif; ?>
+<?php foreach ($fieldRows as $row) : ?>
+        <?php echo $chipGroup('f' . $row->id, $row->label, Text::sprintf('MOD_TIDEWRACK_FILTER_FIELD', $row->label), $row->values); ?>
+
+<?php endforeach; ?>
 <?php if ($hasEndRow) : ?>
         <div class="twk-bar-row twk-bar-row--end">
 <?php if ($modeToggle) : ?>
@@ -365,6 +424,9 @@ $cardData = static function ($item) use ($e): string {
 <?php if ($showRead) : ?>
                     <th scope="col"><?php echo Text::_('MOD_TIDEWRACK_TH_READ'); ?></th>
 <?php endif; ?>
+<?php foreach ($showFields as $label) : ?>
+                    <th scope="col"><?php echo $e($label); ?></th>
+<?php endforeach; ?>
 <?php if ($showTags) : ?>
                     <th scope="col"><?php echo Text::_('MOD_TIDEWRACK_TH_TAGS'); ?></th>
 <?php endif; ?>
@@ -413,6 +475,9 @@ $cardData = static function ($item) use ($e): string {
 <?php if ($showRead) : ?>
                     <td class="twk-cell-read" data-label="<?php echo $e(Text::_('MOD_TIDEWRACK_TH_READ')); ?>"><?php echo Text::sprintf('MOD_TIDEWRACK_READTIME', $item->readtime); ?></td>
 <?php endif; ?>
+<?php foreach ($showFields as $fid => $label) : ?>
+                    <td class="twk-cell-field" data-label="<?php echo $e($label); ?>"><?php echo isset($item->fields[$fid]) ? $e(implode(', ', $item->fields[$fid]->values)) : ''; ?></td>
+<?php endforeach; ?>
 <?php if ($showTags) : ?>
                     <td class="twk-cell-tags" data-label="<?php echo $e(Text::_('MOD_TIDEWRACK_TH_TAGS')); ?>"><?php echo $item->tags ? $tagList($item) : ''; ?></td>
 <?php endif; ?>
@@ -466,6 +531,15 @@ $cardData = static function ($item) use ($e): string {
                 <h<?php echo $hLevel; ?> class="twk-title"><a class="twk-link stretched-link" href="<?php echo $e($item->link); ?>"><?php echo $e($item->title); ?></a></h<?php echo $hLevel; ?>>
 <?php if ($item->intro !== '') : ?>
                 <div class="twk-intro"><?php echo $item->intro; ?></div>
+<?php endif; ?>
+<?php if ($showFields && array_intersect_key($item->fields, $showFields)) : ?>
+                <dl class="twk-fields">
+<?php foreach ($showFields as $fid => $label) : ?>
+<?php if (isset($item->fields[$fid])) : ?>
+                    <div><dt><?php echo $e($label); ?></dt><dd><?php echo $e(implode(', ', $item->fields[$fid]->values)); ?></dd></div>
+<?php endif; ?>
+<?php endforeach; ?>
+                </dl>
 <?php endif; ?>
 <?php if ($showTags && $item->tags) : ?>
                 <?php echo $tagList($item); ?>

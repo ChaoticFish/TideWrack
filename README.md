@@ -2,7 +2,7 @@
 
 **Sorts what washes up.** A lightweight Joomla module that pulls articles from chosen categories into filterable, sortable cards with seven layouts.
 
-By Chaotic Fish Design Studio · Version 1.3.0 · Joomla 5 and 6 · PHP 8.2+ · GPL v2 or later
+By Chaotic Fish Design Studio · Version 1.4.0 · Joomla 5 and 6 · PHP 8.2+ · GPL v2 or later
 
 ---
 
@@ -18,7 +18,7 @@ By Chaotic Fish Design Studio · Version 1.3.0 · Joomla 5 and 6 · PHP 8.2+ · 
 - Filtered views can live in the page address, so they can be bookmarked and shared.
 - Fun on top: generated art for image-less articles, a *Fresh catch* badge, *Cast a line* for a random pick, *Bring in the next tide*, *Beachcombed* read marks, and visiting staff (see *Extras*).
 
-Weight: about 9 KB of JavaScript and 7 KB of CSS, gzipped (minified files load; readable sources ship alongside). No libraries. It relies on the template's Bootstrap 5 for form controls, buttons, `visually-hidden` and `stretched-link`.
+Weight: about 10 KB of JavaScript and 7 KB of CSS, gzipped (minified files load; readable sources ship alongside). No libraries. It relies on the template's Bootstrap 5 for form controls, buttons, `visually-hidden` and `stretched-link`.
 
 ## Requirements
 
@@ -30,7 +30,7 @@ The installer checks PHP and Joomla first and stops with a plain message if eith
 
 ## Install
 
-1. Extensions → Install → upload `mod_tidewrack-1.3.0.zip`.
+1. Extensions → Install → upload `mod_tidewrack-1.4.0.zip`.
 2. Content → Site Modules → New → **Tidewrack**.
 3. Pick at least one category, assign a position and menu items, save.
 
@@ -174,6 +174,30 @@ Notes:
 - The Contact Sheet scrawl uses **Caveat** when the site already loads it (the CFD sites do), then Marker Felt (Mac), Segoe Print (Windows) or the system's cursive font. Tidewrack loads no web font itself. `font-size-adjust` evens out the sizes between those fonts. Set `--twk-scrawl` on `.twk` to use another font.
 - Layouts take their colours from Bootstrap variables, so light and dark colour modes both work.
 - **Picture only** works with Grid, Front Page (the lead becomes a wide banner), Contact Sheet, Tide Line, Magazine List (one or two columns of wide pictures, following Magazine List Columns) and Masonry. Intro, meta and tags are left out of view but stay in the page, so search and filters work as before.
+
+## More Like This
+
+*Source → More Like This: Yes* turns the board into a related-articles list for article pages. On a single article page it shows only articles from the chosen categories that share at least one tag with the article being read (its published tags the visitor can see, whitelisted or not), leaves that article out, and sorts by **Most in common** (most shared tags first, then newest). Visitors can still re-sort, filter and search. All the usual access rules apply.
+
+- An article with no tags gets no related list (the module doesn't show).
+- *On Other Pages*: **Show the normal board**, or **Show nothing** (for a module assigned to every page that should only appear under articles).
+- Pair it with a small Max Articles, Grid or Magazine List, and Show Filters off for a classic "Read next" strip.
+
+## Custom fields
+
+The **Custom Fields** tab takes Joomla article fields (Content → Fields):
+
+- **Show on Cards:** each picked field appears under the intro as *Label: value* (several values comma-separated), and as its own column in the Table layout. Picture-only cards leave them out.
+- **Use as Filters:** each picked field becomes a chip row labelled with the field's label, with live counts. Like categories and years, values in one row widen each other and rows narrow each other. A row needs two or more different values to appear.
+- Supported types: Text, Textarea (shown as plain text), Integer, URL, Email, Telephone, Colour, Calendar (in the site's short date format), List, Radio and Checkboxes (List, Radio and Checkboxes show their option *names*). Other types (Media, Editor, Subform, SQL, User…) are skipped.
+- Only published fields in the `com_content.article` context whose access level the visitor has. Search also looks in the field values. Long values are cut at 120 characters.
+- Field-value chips use short stable keys in shared links (`f12=ab12cd34`), so links keep working between visits.
+
+## Starting filters, highlighting and statistics
+
+- **Start With Filters Picked** (Filtering tab): Picked Tags, Picked Categories, Picked Years. The board opens with them selected; Clear empties them. A shared link with its own filters replaces the preset, and a board whose presets were cleared writes `#twk-<id>:-`, so that view can be shared too. Each preset only applies when its chip row is shown.
+- **Highlight Search Words** (on by default): searched words of two or more letters are marked with `<mark class="twk-hit">` in titles, intros and field values. Style it with `.twk-hit`.
+- **Site statistics:** the board fires bubbling `tidewrack:*` events on the module (`filter`, `search`, `sort`, `open`, `cast`, `more`, `copy`; `event.detail` carries the board ID and details such as `picked`, `query`, `results`, `id`, `title`, `how`). Filter and search events wait until the visitor pauses, so a burst of clicks is one event. With **Send to Site Statistics: Yes** they also go to `gtag('event', 'tidewrack_<name>', {twk_…})`, or `dataLayer.push({event: 'tidewrack_<name>', …})` when there's no gtag, and to Matomo as `trackEvent('Tidewrack', <name>, <label>)`. Nothing is sent if none of those is on the page, and nothing goes anywhere else.
 
 ## Theme and Wording
 

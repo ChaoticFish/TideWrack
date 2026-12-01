@@ -20,7 +20,7 @@
 <header class="mb-4">
 <p class="text-uppercase small fw-semibold text-secondary mb-1">Chaotic Fish Design Studio</p>
 <h1 class="display-6 fw-bold mb-2">Tidewrack</h1>
-<p class="lead mb-0">Sorts what washes up. Filter by tag, category or year, search, sort, cast a line, read in a pop-up, and switch layouts. This page runs the real module template, stylesheet and script (version {{VERSION}}) with sample articles.</p>
+<p class="lead mb-0">Sorts what washes up. Filter by tag, category, year, author or custom field, search, sort, cast a line, read in a pop-up, and switch layouts. This page runs the real module template, stylesheet and script (version {{VERSION}}) with sample articles.</p>
 </header>
 <section class="demo-panel" aria-label="Demo controls">
 <div><label class="form-label" for="demo-style">Layout</label>
@@ -34,7 +34,7 @@
 <div><label class="form-label" for="demo-click">Clicking a card</label>
 <select class="form-select form-select-sm" id="demo-click"><option value="popup" selected>Opens a pop-up</option><option value="page">Goes to the article</option></select></div>
 <div><label class="form-label" for="demo-chips">Extra chips</label>
-<select class="form-select form-select-sm" id="demo-chips"><option value="1" selected>Categories and years</option><option value="0">Tags only</option></select></div>
+<select class="form-select form-select-sm" id="demo-chips"><option value="1" selected>Categories, years, authors, Where</option><option value="0">Tags only</option></select></div>
 <div><label class="form-label" for="demo-feat">Featured first</label>
 <select class="form-select form-select-sm" id="demo-feat"><option value="0" selected>No</option><option value="1">Yes</option></select></div>
 <div><label class="form-label" for="demo-cols">Columns</label>
@@ -55,6 +55,7 @@
 <select class="form-select form-select-sm" id="demo-theme"><option value="light" selected>Light</option><option value="dark">Dark</option></select></div>
 <p class="demo-hint">Click a card to read it in the pop-up; <kbd>&larr;</kbd> <kbd>&rarr;</kbd> step through the articles that match your filters, and the address bar keeps your place, so the link opens the same article. The sidebar sticks beside the cards from 992px wide; narrower, it goes back on top. Three sample articles have no image, so they show the no-image art.</p>
 <p class="demo-hint">Columns: Grid, Front Page, Contact Sheet and Masonry use the Columns setting. With the filters in a sidebar, Columns is a maximum: the cards keep that many columns unless each would get narrower than about 13rem, then they drop one. Tide Line is always two sides of its spine, Magazine List uses Magazine columns (picture-only, it becomes one or two columns of wide pictures), and Table is rows. Settings that don't apply to the chosen layout are greyed out.</p>
+<p class="demo-hint">New in 1.4: author chips, and a custom field (<em>Where</em>) shown on the cards, as a Table column and as a filter row. Search for <kbd>goat</kbd> or <kbd>barn</kbd> to see the words highlighted, and use <em>Copy link</em> in the pop-up. On a real site the board can also start with filters picked, become a <em>More like this</em> list under articles, and report what visitors do to Google Analytics or Matomo.</p>
 <p class="demo-hint">Theme: every seaside touch can be switched off, and every piece of wording Tidewrack adds can be changed on the module's Theme and Wording tab. <em>Plain</em> shows one example set of words.</p>
 <p class="demo-hint">The staff: press <em>Do not press</em>, or type <kbd>fishie</kbd>, <kbd>claude</kbd>, <kbd>kokido</kbd>, <kbd>hawke</kbd> or <kbd>tancho</kbd> anywhere outside the search box. Filter down to nothing to meet Tancho or Ziggy.</p>
 </section>
@@ -135,7 +136,7 @@ root.classList.toggle('twk--plain',val('demo-deco')==='0');
 root.classList.toggle('twk--calm-more',val('demo-motion')==='0');
 root.classList.toggle('twk--nogauge',val('demo-gauge')==='0');
 if(val('demo-words')==='plain'){plainWords(root);}
-if(val('demo-chips')==='0'){root.querySelectorAll('.twk-group--cat,.twk-group--year').forEach(function(g){g.remove();});root.classList.remove('twk--groups');}
+if(val('demo-chips')==='0'){root.querySelectorAll('.twk-group--cat,.twk-group--year,.twk-group--author,.twk-group--f7').forEach(function(g){g.remove();});root.classList.remove('twk--groups');}
 var view=root.querySelector('.twk-view');
 if(view){var b=view.querySelector('[data-twk-view]');b.setAttribute('data-twk-view',style);view.hidden=style==='list';}
 var art=val('demo-art');

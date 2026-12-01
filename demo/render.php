@@ -107,12 +107,21 @@ namespace {
     $params = new DemoParams(array_merge([
         'twk_layout' => 'grid', 'columns' => 3, 'view_toggle' => 1, 'initial_count' => 9, 'more_step' => 6,
         'intro_length' => 170, 'fresh_days' => 21, 'fallback_art' => 'tide', 'extras' => 1,
-        'click_action' => 'popup', 'show_cats' => 1, 'show_years' => 1,
+        'click_action' => 'popup', 'show_cats' => 1, 'show_years' => 1, 'show_authors' => 1,
+        'fields_show' => [7], 'fields_filter' => [7],
     ], json_decode($argv[1] ?? '{}', true) ?: []));
 
     // Three made-up categories so the category chips have something to do.
     $catNames = [11 => 'Farm News', 12 => 'Rescue Stories', 13 => 'Studio Notes'];
     $catOf    = static fn ($id) => [11, 12, 13][$id % 3];
+
+    // A made-up custom field, "Where", so field display and field filters have something to show.
+    $places  = ['Barn', 'Pasture', 'Studio', 'Pond'];
+    $fieldOf = static function ($id) use ($places) {
+        $where = $places[$id % 4];
+
+        return [7 => (object) ['id' => 7, 'label' => 'Where', 'values' => [$where], 'keys' => [substr(md5('7|' . strtolower($where)), 0, 8)]]];
+    };
 
     $items = [];
     foreach ($data['items'] as $it) {
@@ -123,13 +132,16 @@ namespace {
             'title'    => $it['title'],
             'link'     => '#article-' . $it['id'],
             'intro'    => H::cleanIntro($it['intro'], (int) $params->get('intro_length')),
-            'search'   => H::plain($it['intro']),
+            'search'   => $places[$it['id'] % 4] . ' ' . H::plain($it['intro']),
             'image'    => $it['img'] ? (object) ['src' => $it['img'], 'alt' => '', 'width' => $it['w'], 'height' => $it['h'], 'srcset' => '', 'from' => 'intro'] : null,
             'pub'      => $pub,
             'mod'      => $mod,
             'pubTs'    => strtotime($pub . ' UTC'),
             'modTs'    => strtotime($mod . ' UTC'),
             'author'   => $it['author'],
+            'authorKey' => 'a' . substr(md5(strtolower($it['author'])), 0, 8),
+            'shared'   => 0,
+            'fields'   => $fieldOf($it['id']),
             'category' => $catNames[$catOf($it['id'])],
             'featured' => !empty($it['featured']),
             'catid'    => $catOf($it['id']),
@@ -171,6 +183,23 @@ namespace {
     }
     krsort($years);
     $years  = array_map(static fn ($y, $n) => (object) ['id' => $y, 'title' => (string) $y, 'count' => $n], array_keys($years), $years);
+    $authors = [];
+    foreach ($items as $i) {
+        $authors[$i->authorKey] ??= (object) ['id' => $i->authorKey, 'title' => $i->author, 'count' => 0];
+        $authors[$i->authorKey]->count++;
+    }
+    uasort($authors, static fn ($a, $b) => strcasecmp($a->title, $b->title));
+    $authors = array_values($authors);
+
+    $values = [];
+    foreach ($items as $i) {
+        $f = $i->fields[7];
+        $values[$f->keys[0]] ??= (object) ['id' => $f->keys[0], 'title' => $f->values[0], 'count' => 0];
+        $values[$f->keys[0]]->count++;
+    }
+    uasort($values, static fn ($a, $b) => strnatcasecmp($a->title, $b->title));
+    $fieldRows = [(object) ['id' => 7, 'label' => 'Where', 'values' => array_values($values)]];
+    $related   = false;
     $ajax   = 'demo:article';
     $failed = false;
     $module = (object) ['id' => (int) $params->get('module_id', 101)];

@@ -2,6 +2,21 @@
 
 All notable changes to Tidewrack (mod_tidewrack).
 
+## 1.4.0 — 2026-12-01
+
+### Added
+- **More Like This** (Source tab): on an article page, the board shows only articles that share a tag with the article being read, most tags in common first, leaving that article out. A new sort, *Most in common*, is the default there. *On Other Pages* shows the normal board or nothing.
+- **Custom Fields** tab: pick Joomla article fields to **show on cards** (as *Label: value* under the intro, and as Table columns) and to **use as filters** (a chip row each, with live counts). Text, Textarea, Integer, URL, Email, Telephone, Colour, Calendar, List, Radio and Checkboxes fields; list-type fields show their option names. Search also looks in field values. Only published fields the visitor's access level allows.
+- **Author Filters:** a row of author chips (Author's Alias counts as its own author).
+- **Start With Filters Picked:** tags, categories and years already picked when the page opens. Visitors can clear them; a shared link with its own filters wins. A board with its presets cleared writes `#twk-12:-` so the cleared view can be shared too.
+- **Search highlighting:** searched words are marked in titles, intros and field values (*Highlight Search Words*, on by default).
+- **Site statistics:** the board always fires `tidewrack:filter`, `tidewrack:search`, `tidewrack:sort`, `tidewrack:open`, `tidewrack:cast`, `tidewrack:more` and `tidewrack:copy` browser events. *Send to Site Statistics* also sends them to Google Analytics (gtag), Google Tag Manager (dataLayer) or Matomo (_paq), whichever the site already loads.
+- **Copy link** in the pop-up: copies a link that opens the board on that article (or the article's own page when shareable links are off), with a "Link copied" confirmation.
+- Wording boxes for *Copy link*, *Link copied* and *Most in common*.
+
+### Changed
+- Filter rows are handled the same way whatever they are (tags, categories, years, authors, fields), so any row's chips count against all the others.
+
 ## 1.3.0 — 2026-12-01
 
 ### Added

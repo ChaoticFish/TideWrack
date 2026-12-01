@@ -1,4 +1,4 @@
-/*! Tidewrack 1.3.0 — Chaotic Fish Design Studio */
+/*! Tidewrack 1.4.0 — Chaotic Fish Design Studio */
 .twk{--twk-accent:var(--bs-primary,#0d6efd);--twk-bg:var(--bs-body-bg,#fff);--twk-border:var(--bs-border-color,#dee2e6);--twk-card:var(--bs-body-bg,#fff);--twk-cols:3;--twk-fg:var(--bs-body-color,#212529);--twk-gap:1.5rem;--twk-muted:var(--bs-secondary-color,#6c757d);--twk-radius:var(--bs-border-radius-lg,.5rem);--twk-scrawl:"Caveat","Marker Felt","Segoe Print","Bradley Hand","Chalkboard SE",cursive;--twk-shadow:0 1px 2px rgba(0,0,0,.06),0 4px 14px rgba(0,0,0,.06);--twk-shadow-up:0 2px 4px rgba(0,0,0,.08),0 12px 28px rgba(0,0,0,.12);color:var(--twk-fg);overflow-x:clip;position:relative}
 .twk--cols-2{--twk-cols:2}
 .twk--cols-3{--twk-cols:3}
@@ -233,6 +233,17 @@ button.twk-tag:hover,button.twk-tag:focus-visible,button.twk-tag:active,.twk-tag
 .twk-dialog-bob{animation:twk-bob .8s ease-in-out 6 alternate;background:linear-gradient(#e8412c 50%,#fff 50%);border:2px solid var(--twk-fg);border-radius:50%;display:block;flex:none;height:16px;width:16px}
 .twk-dialog-fail{margin:0;padding:2rem 0;text-align:center}
 html:has(.twk-dialog[open]){overflow:hidden}
+.twk-fields{display:flex;flex-wrap:wrap;font-size:.85rem;gap:.2rem .9rem;margin:0}
+.twk-fields>div{display:flex;gap:.3rem;min-width:0}
+.twk-fields dt{color:var(--twk-muted);font-weight:600}
+.twk-fields dt::after{content:":"}
+.twk-fields dd{margin:0;overflow-wrap:anywhere}
+.twk--imgonly .twk-fields{display:none}
+.twk-cell-field{font-size:.9rem}
+.twk-hit{background:color-mix(in srgb,var(--twk-accent) 22%,transparent);border-radius:.2em;color:inherit;padding:0 .1em}
+.twk--contactsheet .twk-hit{background:rgba(255,210,63,.3)}
+.twk-dialog-links{align-items:center;display:flex;flex-wrap:wrap;gap:.25rem 1rem}
+.twk-dialog-copy{font-weight:600;padding-left:0;padding-right:0;text-decoration:none}
 .twk--plain .twk-cast-hook,.twk--plain .twk-readmark>svg,.twk--plain .twk-staff>svg,.twk--plain .twk-dialog-bob,.twk--plain .twk-dialog-head::before,.twk--plain.twk--side>.twk-bar::before,.twk--nogauge .twk-gauge{display:none}
 .twk--plain .twk-dialog-head{padding-top:1.25rem}
 .twk--plain .twk-gauge-water{background:var(--twk-accent)}

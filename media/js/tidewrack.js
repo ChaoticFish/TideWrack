@@ -1,5 +1,5 @@
 /*!
- * Tidewrack 1.3.0 — Chaotic Fish Design Studio
+ * Tidewrack 1.4.0 — Chaotic Fish Design Studio
  * Client-side tag filtering, search, sort and reveal for mod_tidewrack.
  * No dependencies. Every module instance on a page runs independently.
  */
@@ -13,9 +13,13 @@
 		mod_desc: function (a, b) { return b.mod - a.mod || a.i - b.i; },
 		mod_asc: function (a, b) { return a.mod - b.mod || a.i - b.i; },
 		title_asc: function (a, b) { return a.title.localeCompare(b.title) || a.i - b.i; },
-		order_asc: function (a, b) { return a.ord - b.ord || a.i - b.i; }
+		order_asc: function (a, b) { return a.ord - b.ord || a.i - b.i; },
+		shared_desc: function (a, b) { return b.shared - a.shared || b.pub - a.pub || a.i - b.i; }
 	};
-	var FACETS = ['tag', 'cat', 'year'];
+	// Address-bar names for each filter row; custom fields keep their own (f12).
+	var KEYS = { tag: 'tags', cat: 'cats', year: 'years', author: 'authors' };
+	function keyOf(facet) { return KEYS[facet] || facet; }
+	function escapeRe(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
 	var instances = [];
 	var READ_KEY = 'twk-beachcombed';
 
@@ -59,8 +63,14 @@
 		this.useUrl = root.getAttribute('data-twk-url') === '1';
 		this.media = root.getAttribute('data-twk-media') || '';
 		this.extras = root.getAttribute('data-twk-extras') === '1';
-		this.sel = { tag: [], cat: [], year: [] };
+		this.facets = (root.getAttribute('data-twk-facets') || 'tag cat year').split(/\s+/).filter(Boolean);
+		this.sel = {};
+		var sel = this.sel;
+		this.facets.forEach(function (f) { sel[f] = []; });
+		if (!sel.tag) { sel.tag = []; }
 		this.tags = this.sel.tag;
+		this.highlight = root.getAttribute('data-twk-highlight') !== '0';
+		this.track = root.getAttribute('data-twk-analytics') === '1';
 		this.q = '';
 		this.featFirst = root.getAttribute('data-twk-featfirst') === '1';
 		this.dateSort = root.getAttribute('data-twk-datesort') === 'mod' ? 'mod' : 'pub';
@@ -75,13 +85,22 @@
 		};
 		this.readMarks = root.getAttribute('data-twk-readmarks') === '1';
 
+		var facets = this.facets;
 		this.cards = Array.prototype.map.call(this.list.querySelectorAll('[data-twk-card]'), function (el, i) {
+			var f = {};
+			facets.forEach(function (name) {
+				f[name] = (el.getAttribute(name === 'tag' ? 'data-twk-tags' : 'data-twk-' + name) || '').trim().split(/\s+/).filter(Boolean);
+			});
+			var link = el.querySelector('.twk-link');
+			var intro = el.querySelector('.twk-intro');
 			return {
 				el: el,
 				i: i,
-				tags: el.getAttribute('data-twk-tags').trim().split(/\s+/).filter(Boolean),
-				cat: el.getAttribute('data-twk-cat') || '',
-				year: el.getAttribute('data-twk-year') || '',
+				f: f,
+				tags: f.tag || [],
+				// Originals, so search highlighting can be undone exactly.
+				marks: [link, intro].concat(Array.prototype.slice.call(el.querySelectorAll('.twk-fields dd,.twk-cell-field'))).filter(Boolean).map(function (n) { return { el: n, html: n.innerHTML }; }),
+				shared: +el.getAttribute('data-twk-shared') || 0,
 				ord: +el.getAttribute('data-twk-ord') || 0,
 				feat: el.getAttribute('data-twk-feat') === '1',
 				pub: +el.getAttribute('data-twk-pub') || 0,
@@ -114,6 +133,11 @@
 			return { el: el, id: el.getAttribute('data-twk-chip'), facet: el.getAttribute('data-twk-facet') || 'tag', count: el.querySelector('[data-twk-count]') };
 		});
 
+		// Start With Filters Picked. A link carrying this board's state replaces it in readUrl().
+		this.preset = root.getAttribute('data-twk-preset') || '';
+		if (this.preset) { this.applyState(this.preset, false); }
+		this.baseState = this.stateParts().join(';');
+
 		this.readUrl();
 		this.bind();
 		root.classList.add('twk-ready');
@@ -137,6 +161,7 @@
 				return;
 			}
 			if (link && self.readMarks) { self.remember(link); }
+			if (link) { self.emit('open', { id: link.closest('[data-twk-card]').getAttribute('data-twk-card'), title: link.textContent.trim(), how: 'page' }); }
 
 			var t = ev.target.closest('[data-twk-chip],[data-twk-tagbtn],[data-twk-modebtn],[data-twk-view],[data-twk-clear],[data-twk-more],[data-twk-cast],[data-twk-forget],[data-twk-staff],[data-twk-thsort]');
 			if (!t || !root.contains(t)) { return; }
@@ -149,15 +174,17 @@
 				self.mode = t.getAttribute('data-twk-modebtn');
 				self.resetShown();
 				self.apply(true);
+				self.filtered();
 			} else if (t.hasAttribute('data-twk-view')) {
 				self.setView(t.getAttribute('data-twk-view'));
 			} else if (t.hasAttribute('data-twk-clear')) {
 				if (t.getAttribute('aria-disabled') === 'true' || self.longPressed) { self.longPressed = false; return; }
-				FACETS.forEach(function (f) { self.sel[f].length = 0; });
+				self.facets.forEach(function (f) { self.sel[f].length = 0; });
 				self.q = '';
 				if (self.q$) { self.q$.value = ''; }
 				self.resetShown();
 				self.apply(true);
+				self.filtered();
 			} else if (t.hasAttribute('data-twk-more')) {
 				self.showMore();
 			} else if (t.hasAttribute('data-twk-staff')) {
@@ -187,6 +214,7 @@
 					self.q = self.q$.value.trim().toLowerCase();
 					self.resetShown();
 					self.apply(true);
+					self.searched();
 				}, 160);
 			});
 		}
@@ -207,6 +235,7 @@
 			this.sort$.addEventListener('change', function () {
 				self.sort = SORTS[self.sort$.value] ? self.sort$.value : 'pub_desc';
 				self.apply(true);
+				self.emit('sort', { sort: self.sort });
 			});
 		}
 
@@ -230,6 +259,51 @@
 			this.sort = this.sort === this.dateSort + '_desc' ? this.dateSort + '_asc' : this.dateSort + '_desc';
 		}
 		this.apply(true);
+		this.emit('sort', { sort: this.sort });
+	};
+
+	/* ---------- Site statistics: tidewrack:* events, and Google Analytics / Tag Manager / Matomo when switched on ---------- */
+
+	Tidewrack.prototype.emit = function (name, detail) {
+		detail = detail || {};
+		detail.board = this.root.id;
+		try {
+			this.root.dispatchEvent(new CustomEvent('tidewrack:' + name, { bubbles: true, detail: detail }));
+		} catch (e) { /* very old browsers: no CustomEvent constructor */ }
+		if (!this.track) { return; }
+		var params = {};
+		Object.keys(detail).forEach(function (k) { params['twk_' + k] = String(detail[k]); });
+		var label = detail.title || detail.query || detail.sort || detail.picked || '';
+		try {
+			if (typeof window.gtag === 'function') {
+				window.gtag('event', 'tidewrack_' + name, params);
+			} else if (window.dataLayer && typeof window.dataLayer.push === 'function') {
+				window.dataLayer.push(Object.assign({ event: 'tidewrack_' + name }, params));
+			}
+			if (window._paq && typeof window._paq.push === 'function') {
+				window._paq.push(['trackEvent', 'Tidewrack', name, String(label).slice(0, 200)]);
+			}
+		} catch (e) { /* statistics must never break the board */ }
+	};
+
+	/** One "filter" event once the visitor stops clicking chips for a moment. */
+	Tidewrack.prototype.filtered = function () {
+		var self = this;
+		clearTimeout(this.filterTimer);
+		this.filterTimer = setTimeout(function () {
+			var picked = self.stateParts().filter(function (p) { return !/^(q|sort|view|open)=/.test(p); }).join(';');
+			self.emit('filter', { picked: picked || 'none', results: self.hits.length });
+		}, 800);
+	};
+
+	/** One "search" event per settled search of two or more letters. */
+	Tidewrack.prototype.searched = function () {
+		var self = this;
+		clearTimeout(this.searchTimer);
+		if (this.q.length < 2) { return; }
+		this.searchTimer = setTimeout(function () {
+			self.emit('search', { query: self.q, results: self.hits.length });
+		}, 1200);
 	};
 
 	Tidewrack.prototype.cardOf = function (el) {
@@ -245,6 +319,7 @@
 		if (at === -1) { list.push(id); } else { list.splice(at, 1); }
 		this.resetShown();
 		this.apply(true);
+		this.filtered();
 	};
 
 	Tidewrack.prototype.resetShown = function () {
@@ -274,22 +349,53 @@
 		return true;
 	};
 
-	/** Categories and years: an article has one of each, so picked values widen each other (Any). */
+	/** Every row but tags: picked values in one row widen each other (Any). */
 	Tidewrack.prototype.matchOne = function (c, facet, list) {
-		return !list.length || list.indexOf(c[facet]) !== -1;
+		if (!list.length) { return true; }
+		var have = c.f[facet] || [];
+		return list.some(function (v) { return have.indexOf(v) !== -1; });
 	};
 
 	/** Everything narrows everything else; skip one facet to count what its chips would show. */
 	Tidewrack.prototype.matches = function (c, skip) {
-		return (skip === 'tag' || this.matchTags(c, this.sel.tag))
-			&& (skip === 'cat' || this.matchOne(c, 'cat', this.sel.cat))
-			&& (skip === 'year' || this.matchOne(c, 'year', this.sel.year))
-			&& this.matchText(c);
+		for (var i = 0; i < this.facets.length; i++) {
+			var f = this.facets[i];
+			if (f === skip) { continue; }
+			if (f === 'tag' ? !this.matchTags(c, this.sel.tag) : !this.matchOne(c, f, this.sel[f])) { return false; }
+		}
+		return this.matchText(c);
 	};
 
 	Tidewrack.prototype.anyPicked = function () {
 		var sel = this.sel;
-		return FACETS.some(function (f) { return sel[f].length > 0; });
+		return this.facets.some(function (f) { return sel[f].length > 0; });
+	};
+
+	/** Mark the searched words in titles, intros and field values; undone exactly when the search changes. */
+	Tidewrack.prototype.markHits = function () {
+		var q = this.highlight ? this.q : '';
+		if (q === this.marked) { return; }
+		this.marked = q;
+		var words = q.split(/\s+/).filter(function (w) { return w.length > 1; }).map(escapeRe);
+		var re = words.length ? new RegExp('(' + words.join('|') + ')', 'gi') : null;
+		this.cards.forEach(function (c) {
+			c.marks.forEach(function (m) {
+				m.el.innerHTML = m.html;
+				if (!re) { return; }
+				var walker = document.createTreeWalker(m.el, NodeFilter.SHOW_TEXT);
+				var nodes = [];
+				while (walker.nextNode()) { nodes.push(walker.currentNode); }
+				nodes.forEach(function (n) {
+					re.lastIndex = 0;
+					if (!re.test(n.nodeValue)) { return; }
+					var span = document.createElement('span');
+					span.innerHTML = n.nodeValue.replace(/[&<>]/g, function (ch) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;' }[ch]; })
+						.replace(re, '<mark class="twk-hit">$1</mark>');
+					while (span.firstChild) { n.parentNode.insertBefore(span.firstChild, n); }
+					n.parentNode.removeChild(n);
+				});
+			});
+		});
 	};
 
 	/**
@@ -299,7 +405,7 @@
 	Tidewrack.prototype.updateChips = function () {
 		var self = this;
 		var pools = {};
-		FACETS.forEach(function (f) {
+		this.facets.forEach(function (f) {
 			pools[f] = self.cards.filter(function (c) { return self.matches(c, f); });
 		});
 		if (this.mode === 'all' && this.sel.tag.length) {
@@ -308,7 +414,7 @@
 		this.chips.forEach(function (chip) {
 			var n = 0;
 			pools[chip.facet].forEach(function (c) {
-				if (chip.facet === 'tag' ? c.tags.indexOf(chip.id) !== -1 : c[chip.facet] === chip.id) { n++; }
+				if ((c.f[chip.facet] || []).indexOf(chip.id) !== -1) { n++; }
 			});
 			var on = self.sel[chip.facet].indexOf(chip.id) !== -1;
 			var dim = !on && n === 0;
@@ -382,6 +488,8 @@
 		var c = pool[Math.floor(Math.random() * pool.length)];
 		this.lastCaught = c;
 		this.bringIntoView(c);
+		var link = c.el.querySelector('.twk-link');
+		this.emit('cast', { id: c.el.getAttribute('data-twk-card'), title: link ? link.textContent.trim() : '' });
 	};
 
 	/** Scroll a card into view (revealing Show More steps if needed), focus it and give it a wiggle. */
@@ -420,6 +528,7 @@
 		}
 		this.apply(true);
 		this.stagger = false;
+		this.emit('more', { shown: this.visible.length, results: this.hits.length });
 		// Move focus to the first newly revealed card so keyboard users land on the new content.
 		var next = this.visible[before];
 		if (next) {
@@ -485,6 +594,7 @@
 			b.classList.toggle('active', on);
 		});
 		this.updateChips();
+		this.markHits();
 		this.layoutMasonry();
 		if (this.sort$) { this.sort$.value = this.sort; }
 		if (this.clear$) { this.clear$.setAttribute('aria-disabled', this.anyPicked() || this.q ? 'false' : 'true'); }
@@ -527,24 +637,23 @@
 		});
 	};
 
-	// URL state lives in the hash as  #twk-12:tags=3,7;mode=all;q=goat;sort=mod_desc;view=list
-	Tidewrack.prototype.readUrl = function (again) {
-		if (!this.useUrl) { return; }
-		var prefix = '#' + this.root.id + ':';
-		var hash = window.location.hash;
-		if (hash.indexOf(prefix) !== 0) { return; }
+	// URL state lives in the hash as  #twk-12:tags=3,7;mode=all;cats=4;authors=62;f12=ab12cd34;q=goat;sort=mod_desc;view=list;open=345
+	// A board whose filters were all cleared (when it starts with some picked) writes  #twk-12:-
+
+	/** Apply a state string (a hash body or the admin's preset). */
+	Tidewrack.prototype.applyState = function (str, again) {
 		var self = this;
-		var ids = function (v) { return v.split(',').filter(function (t) { return /^\d+$/.test(t); }); };
+		var ids = function (v) { return v.split(',').filter(function (t) { return /^[\w-]+$/.test(t); }); };
+		var byKey = {};
+		this.facets.forEach(function (f) { byKey[keyOf(f)] = f; });
 		if (again) {
-			FACETS.forEach(function (f) { self.sel[f].length = 0; });
+			this.facets.forEach(function (f) { self.sel[f].length = 0; });
 			this.openId = '';
 		}
-		hash.slice(prefix.length).split(';').forEach(function (pair) {
+		str.split(';').forEach(function (pair) {
 			var kv = pair.split('=');
 			var v = decodeURIComponent(kv[1] || '');
-			if (kv[0] === 'tags') { Array.prototype.push.apply(self.sel.tag, ids(v)); }
-			if (kv[0] === 'cats') { Array.prototype.push.apply(self.sel.cat, ids(v)); }
-			if (kv[0] === 'years') { Array.prototype.push.apply(self.sel.year, ids(v)); }
+			if (byKey[kv[0]]) { Array.prototype.push.apply(self.sel[byKey[kv[0]]], ids(v)); }
 			if (kv[0] === 'open' && /^\d+$/.test(v)) { self.openId = v; }
 			if (kv[0] === 'mode') { self.mode = v === 'all' ? 'all' : 'any'; }
 			if (kv[0] === 'q') { self.q = v.toLowerCase(); if (self.q$) { self.q$.value = v; } }
@@ -555,21 +664,41 @@
 				self.root.classList.add('twk--list');
 			}
 		});
+	};
+
+	Tidewrack.prototype.readUrl = function (again) {
+		if (!this.useUrl) { return; }
+		var prefix = '#' + this.root.id + ':';
+		var hash = window.location.hash;
+		if (hash.indexOf(prefix) !== 0) { return; }
+		// A link carries the whole state, so it replaces the preset rather than adding to it.
+		this.applyState(hash.slice(prefix.length), true);
 		var root = this.root;
 		if (!again && !this.openId) { window.requestAnimationFrame(function () { root.scrollIntoView({ block: 'start' }); }); }
 	};
 
-	Tidewrack.prototype.writeUrl = function () {
-		if (!this.useUrl || !window.history.replaceState) { return; }
+	/** The current state as hash parts (only what differs from the defaults). */
+	Tidewrack.prototype.stateParts = function () {
+		var self = this;
 		var parts = [];
-		if (this.sel.tag.length) { parts.push('tags=' + this.sel.tag.join(',')); }
-		if (this.sel.tag.length > 1 && this.mode !== 'any') { parts.push('mode=' + this.mode); }
-		if (this.sel.cat.length) { parts.push('cats=' + this.sel.cat.join(',')); }
-		if (this.sel.year.length) { parts.push('years=' + this.sel.year.join(',')); }
+		this.facets.forEach(function (f) {
+			if (!self.sel[f].length) { return; }
+			parts.push(keyOf(f) + '=' + self.sel[f].join(','));
+			if (f === 'tag' && self.sel.tag.length > 1 && self.mode !== 'any') { parts.push('mode=' + self.mode); }
+		});
 		if (this.q) { parts.push('q=' + encodeURIComponent(this.q)); }
 		if (this.sort !== this.root.getAttribute('data-twk-sort')) { parts.push('sort=' + this.sort); }
 		if (this.view !== this.style) { parts.push('view=' + this.view); }
 		if (this.openId) { parts.push('open=' + this.openId); }
+		return parts;
+	};
+
+	Tidewrack.prototype.writeUrl = function () {
+		if (!this.useUrl || !window.history.replaceState) { return; }
+		var parts = this.stateParts();
+		var now = parts.join(';');
+		// The board as it starts (preset included) needs no hash; cleared presets need one, or they'd come back.
+		if (now === this.baseState) { parts = []; } else if (!parts.length) { parts = ['-']; }
 
 		var prefix = '#' + this.root.id + ':';
 		var hash = window.location.hash;
@@ -618,19 +747,25 @@
 						'<span class="twk-dialog-pos"></span>' +
 						'<button type="button" class="btn btn-sm btn-outline-secondary" data-pop="next"><span aria-hidden="true">&rsaquo;</span><span class="visually-hidden"></span></button>' +
 					'</div>' +
-					'<a class="twk-dialog-page"></a>' +
+					'<div class="twk-dialog-links">' +
+						'<button type="button" class="btn btn-sm btn-link twk-dialog-copy" data-pop="copy"></button>' +
+						'<a class="twk-dialog-page"></a>' +
+					'</div>' +
+					'<span class="visually-hidden" aria-live="polite" data-pop-status></span>' +
 				'</div>' +
 			'</div>';
 		d.querySelector('[data-pop="close"] .visually-hidden').textContent = s('close', 'Close');
 		d.querySelector('[data-pop="prev"] .visually-hidden').textContent = s('prev', 'Previous article');
 		d.querySelector('[data-pop="next"] .visually-hidden').textContent = s('next', 'Next article');
 		d.querySelector('.twk-dialog-page').textContent = s('page', 'Open this article on its own page');
+		d.querySelector('[data-pop="copy"]').textContent = s('copy', 'Copy link');
 		// Inside the module, so the pop-up picks up its colours and the page's light or dark theme.
 		this.root.appendChild(d);
 
 		d.addEventListener('click', function (ev) {
 			var b = ev.target.closest('[data-pop]');
 			if (ev.target === d || (b && b.getAttribute('data-pop') === 'close')) { d.close(); return; }
+			if (b && b.getAttribute('data-pop') === 'copy') { self.copyLink(b); return; }
 			if (b) { self.stepPop(b.getAttribute('data-pop') === 'next' ? 1 : -1); }
 		});
 		d.addEventListener('keydown', function (ev) {
@@ -694,6 +829,7 @@
 		p.pos.textContent = at === -1 ? '' : fmt(this.root.getAttribute('data-twk-s-pos') || '%1$s of %2$s', at + 1, this.hits.length);
 
 		if (!p.d.open) { p.d.showModal(); }
+		this.emit('open', { id: id, title: p.title.textContent, how: 'popup' });
 		p.body.scrollTop = 0;
 		if (this.readMarks) { Sand.add(id); this.markRead(); }
 		this.writeUrl();
@@ -735,6 +871,42 @@
 				show(data.html);
 			})
 			.catch(failed);
+	};
+
+	/**
+	 * Copy a link to the open article: the board's own address with open=ID when shareable links are on
+	 * (it opens the same view), otherwise the article's page.
+	 */
+	Tidewrack.prototype.copyLink = function (btn) {
+		var self = this;
+		var url = this.useUrl ? window.location.href : new URL(this.pop.page.getAttribute('href'), window.location.href).href;
+		var label = this.root.getAttribute('data-twk-s-copy') || 'Copy link';
+		var done = this.root.getAttribute('data-twk-s-copied') || 'Link copied';
+		var status = this.pop.d.querySelector('[data-pop-status]');
+		var ok = function () {
+			btn.textContent = done;
+			if (status) { status.textContent = done; }
+			clearTimeout(self.copyTimer);
+			self.copyTimer = setTimeout(function () { btn.textContent = label; if (status) { status.textContent = ''; } }, 2000);
+			self.emit('copy', { id: self.openId, url: url });
+		};
+		var fallback = function () {
+			var t = document.createElement('textarea');
+			t.value = url;
+			t.setAttribute('readonly', '');
+			t.style.position = 'fixed';
+			t.style.opacity = '0';
+			self.pop.d.appendChild(t);
+			t.select();
+			try { if (document.execCommand('copy')) { ok(); } } catch (e) { /* nothing more to try */ }
+			t.remove();
+			btn.focus();
+		};
+		if (navigator.clipboard && window.isSecureContext) {
+			navigator.clipboard.writeText(url).then(ok, fallback);
+		} else {
+			fallback();
+		}
 	};
 
 	Tidewrack.prototype.stepPop = function (dir) {

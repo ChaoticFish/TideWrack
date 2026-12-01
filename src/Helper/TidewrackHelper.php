@@ -12,6 +12,7 @@ use Joomla\CMS\Application\CMSApplicationInterface;
 use Joomla\CMS\Factory;
 use Joomla\CMS\HTML\HTMLHelper;
 use Joomla\CMS\Language\Multilanguage;
+use Joomla\CMS\Language\Text;
 use Joomla\CMS\Log\Log;
 use Joomla\CMS\Router\Route;
 use Joomla\CMS\Uri\Uri;
@@ -41,7 +42,14 @@ final class TidewrackHelper implements DatabaseAwareInterface
         'mod_asc'   => 'mod_date ASC',
         'title_asc' => 'a.title ASC',
         'order_asc' => 'c.lft ASC, a.ordering ASC',
+        'shared_desc' => 'rt.shared DESC, pub_date DESC',
     ];
+
+    /** True after getItems() when More Like This chose the articles (the board then sorts by most in common). */
+    public bool $related = false;
+
+    /** Field types whose values can be shown and filtered as plain text. */
+    private const FIELD_TYPES = ['text', 'textarea', 'integer', 'url', 'email', 'telephone', 'color', 'calendar', 'list', 'radio', 'checkboxes'];
 
     /**
      * Load the articles this visitor is allowed to see.
@@ -58,14 +66,42 @@ final class TidewrackHelper implements DatabaseAwareInterface
             return [];
         }
 
-        $db    = $this->getDatabase();
-        $limit = max(1, min(100, (int) $params->get('max_items', 60)));
+        $db      = $this->getDatabase();
+        $limit   = max(1, min(100, (int) $params->get('max_items', 60)));
+        $related = $this->relatedTo($params, $app);
+        $sort    = $params->get('sort_default', 'pub_desc');
+
+        if ($related === false) {
+            // More Like This is on, this is not an article page, and the admin chose to hide the board there.
+            return [];
+        }
+
+        if ($related !== null) {
+            // More Like This: only articles sharing a tag with the article being read, most tags in common first.
+            if (!$related['tags']) {
+                return [];
+            }
+
+            $shared = $this->newQuery()
+                ->select(['tm.content_item_id', 'COUNT(*) AS shared'])
+                ->from($db->quoteName('#__contentitem_tag_map', 'tm'))
+                ->where($db->quoteName('tm.type_alias') . ' = ' . $db->quote('com_content.article'))
+                ->where('tm.tag_id IN (' . implode(',', $related['tags']) . ')')
+                ->group('tm.content_item_id');
+            $query->join('INNER', '(' . $shared . ') AS rt', 'rt.content_item_id = a.id')
+                ->select('rt.shared')
+                ->where('a.id <> ' . (int) $related['id']);
+            $sort          = 'shared_desc';
+            $this->related = true;
+        } else {
+            $query->select('0 AS shared');
+        }
 
         if ((int) $params->get('featured_first', 0)) {
             $query->order('a.featured DESC');
         }
 
-        $query->order(self::ORDER[$params->get('sort_default', 'pub_desc')] ?? self::ORDER['pub_desc'])
+        $query->order(self::ORDER[$sort] ?? self::ORDER['pub_desc'])
             ->order('a.id DESC')
             ->setLimit($limit);
 
@@ -75,11 +111,21 @@ final class TidewrackHelper implements DatabaseAwareInterface
             return [];
         }
 
-        $tagMap = $this->loadTags(array_map(static fn ($r) => (int) $r->id, $rows), $this->levels($app), $params);
-        $items  = [];
+        $ids      = array_map(static fn ($r) => (int) $r->id, $rows);
+        $tagMap   = $this->loadTags($ids, $this->levels($app), $params);
+        $fieldMap = $this->loadFields($ids, $params, $app);
+        $items    = [];
 
         foreach ($rows as $row) {
-            $items[] = $this->buildItem($row, $tagMap[(int) $row->id] ?? [], $params);
+            $item         = $this->buildItem($row, $tagMap[(int) $row->id] ?? [], $params);
+            $item->shared = (int) $row->shared;
+            $item->fields = $fieldMap[(int) $row->id] ?? [];
+
+            // Field values go first, so the search text's length limit never cuts them off.
+            $fieldText    = implode(' ', array_merge([], ...array_map(static fn ($f) => $f->values, array_values($item->fields))));
+            $item->search = trim($fieldText . ' ' . $item->search);
+
+            $items[] = $item;
         }
 
         // "Article order": the order editors set in the Articles list, category by category (tree order).
@@ -92,6 +138,177 @@ final class TidewrackHelper implements DatabaseAwareInterface
         }
 
         return $items;
+    }
+
+    /**
+     * More Like This. null: off, or on and showing the normal board. false: hide the board on this page.
+     * Otherwise ['id' => the article being read, 'tags' => its published tags this visitor can see].
+     */
+    private function relatedTo(Registry $params, CMSApplicationInterface $app): array|false|null
+    {
+        if (!(int) $params->get('related', 0)) {
+            return null;
+        }
+
+        $in = $app->getInput();
+        $id = $in->getCmd('option') === 'com_content' && $in->getCmd('view') === 'article' ? $in->getInt('id') : 0;
+
+        if ($id <= 0) {
+            return $params->get('related_elsewhere', 'show') === 'hide' ? false : null;
+        }
+
+        $db    = $this->getDatabase();
+        $query = $this->newQuery()
+            ->select('t.id')
+            ->from($db->quoteName('#__contentitem_tag_map', 'm'))
+            ->join('INNER', $db->quoteName('#__tags', 't'), 't.id = m.tag_id')
+            ->where($db->quoteName('m.type_alias') . ' = ' . $db->quote('com_content.article'))
+            ->where('m.content_item_id = ' . $id)
+            ->where('t.published = 1')
+            ->whereIn($db->quoteName('t.access'), $this->levels($app));
+
+        return ['id' => $id, 'tags' => array_map('intval', $db->setQuery($query)->loadColumn() ?: [])];
+    }
+
+    /**
+     * Custom fields chosen on the Custom Fields tab, for the loaded articles:
+     * [articleId => [fieldId => {id, label, values: [display text], keys: [filter ids]}]].
+     * Only published com_content.article fields of supported types that this visitor may see.
+     */
+    private function loadFields(array $ids, Registry $params, CMSApplicationInterface $app): array
+    {
+        $want = array_values(array_unique(array_filter(array_map('intval', array_merge(
+            (array) $params->get('fields_show', []),
+            (array) $params->get('fields_filter', [])
+        )))));
+
+        if (!$want || !$ids) {
+            return [];
+        }
+
+        $db    = $this->getDatabase();
+        $query = $this->newQuery()
+            ->select(['id', 'label', 'type', 'fieldparams'])
+            ->from($db->quoteName('#__fields'))
+            ->whereIn($db->quoteName('id'), $want)
+            ->where($db->quoteName('context') . ' = ' . $db->quote('com_content.article'))
+            ->where($db->quoteName('state') . ' = 1')
+            ->whereIn($db->quoteName('access'), $this->levels($app));
+        $fields = [];
+
+        foreach ($db->setQuery($query)->loadObjectList() as $f) {
+            if (!in_array($f->type, self::FIELD_TYPES, true)) {
+                continue;
+            }
+
+            $options = [];
+            $fp      = json_decode((string) $f->fieldparams, true) ?: [];
+
+            foreach ((array) ($fp['options'] ?? []) as $o) {
+                if (isset($o['value'])) {
+                    $options[(string) $o['value']] = (string) ($o['name'] ?? $o['value']);
+                }
+            }
+
+            $fields[(int) $f->id] = (object) ['id' => (int) $f->id, 'label' => (string) $f->label, 'type' => $f->type, 'options' => $options];
+        }
+
+        if (!$fields) {
+            return [];
+        }
+
+        $query = $this->newQuery()
+            ->select(['field_id', 'item_id', 'value'])
+            ->from($db->quoteName('#__fields_values'))
+            ->whereIn($db->quoteName('field_id'), array_keys($fields))
+            ->whereIn($db->quoteName('item_id'), array_map('strval', $ids), ParameterType::STRING);
+        $map = [];
+
+        foreach ($db->setQuery($query)->loadObjectList() as $v) {
+            $f   = $fields[(int) $v->field_id];
+            $raw = trim((string) $v->value);
+
+            if ($raw === '') {
+                continue;
+            }
+
+            $text = match ($f->type) {
+                'list', 'radio', 'checkboxes' => $f->options[$raw] ?? $raw,
+                'calendar' => HTMLHelper::date($raw, Text::_('DATE_FORMAT_LC4')),
+                default    => self::plain($raw),
+            };
+
+            if ($text === '') {
+                continue;
+            }
+
+            $text = mb_strlen($text) > 120 ? mb_substr($text, 0, 119) . '…' : $text;
+            $item = (int) $v->item_id;
+            $map[$item][$f->id] ??= (object) ['id' => $f->id, 'label' => $f->label, 'values' => [], 'keys' => []];
+            $map[$item][$f->id]->values[] = $text;
+            // A short, stable key per value, so filtered links keep working between visits.
+            $map[$item][$f->id]->keys[] = substr(md5($f->id . '|' . mb_strtolower($text)), 0, 8);
+        }
+
+        // Keep the order fields were picked in, and option order for multi-value fields.
+        foreach ($map as $item => $list) {
+            uksort($list, static fn ($a, $b) => array_search($a, $want, true) <=> array_search($b, $want, true));
+            $map[$item] = $list;
+        }
+
+        return $map;
+    }
+
+    /** Distinct authors across the loaded items, with counts, A–Z. */
+    public function getFilterAuthors(array $items): array
+    {
+        $list = [];
+
+        foreach ($items as $item) {
+            if ($item->author === '') {
+                continue;
+            }
+
+            $list[$item->authorKey] ??= (object) ['id' => $item->authorKey, 'title' => $item->author, 'count' => 0];
+            $list[$item->authorKey]->count++;
+        }
+
+        uasort($list, static fn ($a, $b) => strcasecmp($a->title, $b->title));
+
+        return array_values($list);
+    }
+
+    /** Filter rows for the custom fields picked as filters: [{id, label, values: [{id, title, count}]}]. */
+    public function getFilterFields(array $items, Registry $params): array
+    {
+        $want = array_values(array_filter(array_map('intval', (array) $params->get('fields_filter', []))));
+        $rows = [];
+
+        foreach ($want as $fid) {
+            $values = [];
+            $label  = '';
+
+            foreach ($items as $item) {
+                if (!isset($item->fields[$fid])) {
+                    continue;
+                }
+
+                $f     = $item->fields[$fid];
+                $label = $f->label;
+
+                foreach ($f->keys as $n => $key) {
+                    $values[$key] ??= (object) ['id' => $key, 'title' => $f->values[$n], 'count' => 0];
+                    $values[$key]->count++;
+                }
+            }
+
+            if (count($values) > 1) {
+                uasort($values, static fn ($a, $b) => strnatcasecmp($a->title, $b->title));
+                $rows[] = (object) ['id' => $fid, 'label' => $label, 'values' => array_values($values)];
+            }
+        }
+
+        return $rows;
     }
 
     /** View levels for this visitor (Public when there is no user). */
@@ -122,7 +339,7 @@ final class TidewrackHelper implements DatabaseAwareInterface
         $query = $this->newQuery()
             ->select([
                 'a.id', 'a.title', 'a.alias', 'a.catid', 'a.introtext', 'a.fulltext', 'a.images',
-                'a.created', 'a.created_by_alias', 'a.featured', 'a.language', 'a.ordering',
+                'a.created', 'a.created_by', 'a.created_by_alias', 'a.featured', 'a.language', 'a.ordering',
                 'COALESCE(a.publish_up, a.created) AS pub_date',
                 'COALESCE(a.modified, a.created) AS mod_date',
                 $db->quoteName('c.title', 'category_title'),
@@ -368,7 +585,6 @@ final class TidewrackHelper implements DatabaseAwareInterface
         return array_values($tags);
     }
 
-    /** The year an article files under for the year filter: created, published (the default) or modified. */
     /** Distinct categories across the loaded items, with counts, A–Z. */
     public function getFilterCats(array $items): array
     {
@@ -400,6 +616,7 @@ final class TidewrackHelper implements DatabaseAwareInterface
         return array_map(static fn ($y, $n) => (object) ['id' => $y, 'title' => (string) $y, 'count' => $n], array_keys($years), $years);
     }
 
+    /** The year an article files under for the year filter: created, published (the default) or modified. */
     private static function year(object $row, string $basis): int
     {
         $date = ['created' => $row->created, 'modified' => $row->mod_date][$basis] ?? $row->pub_date;
@@ -427,6 +644,10 @@ final class TidewrackHelper implements DatabaseAwareInterface
             'pubTs'    => strtotime($row->pub_date . ' UTC') ?: 0,
             'modTs'    => strtotime($row->mod_date . ' UTC') ?: 0,
             'author'   => $row->created_by_alias ?: (string) $row->author_name,
+            // Author filter key: the user ID, or a short hash when the article uses an Author's Alias.
+            'authorKey' => $row->created_by_alias !== '' && $row->created_by_alias !== null
+                ? 'a' . substr(md5(mb_strtolower(trim($row->created_by_alias))), 0, 8)
+                : (string) (int) $row->created_by,
             'category' => $row->category_title,
             'featured' => (int) $row->featured === 1,
             'catid'    => (int) $row->catid,

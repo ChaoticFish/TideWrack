@@ -41,6 +41,9 @@ final class Dispatcher extends AbstractModuleDispatcher implements HelperFactory
 
         $data['tags']  = $helper->getFilterTags($data['items'], $params);
         $data['cats']  = (int) $params->get('show_cats', 0) ? $helper->getFilterCats($data['items']) : [];
+        $data['authors'] = (int) $params->get('show_authors', 0) ? $helper->getFilterAuthors($data['items']) : [];
+        $data['fieldRows'] = $helper->getFilterFields($data['items'], $params);
+        $data['related'] = $helper->related;
         $data['years'] = (int) $params->get('show_years', 0) ? $helper->getFilterYears($data['items']) : [];
 
         // The pop-up fetches articles through com_ajax; Itemid keeps the page's language and menu context.
@@ -51,7 +54,7 @@ final class Dispatcher extends AbstractModuleDispatcher implements HelperFactory
         // Classic asset loading: WebAssetManager registration conflicted with T4 on the CFD sites.
         $doc   = $app->getDocument();
         $media = Uri::root(true) . '/media/mod_tidewrack/';
-        $ver   = '1.3.0';
+        $ver   = '1.4.0';
         $doc->addStyleSheet($media . 'css/tidewrack.min.css', ['version' => $ver]);
         $doc->addScript($media . 'js/tidewrack.min.js', ['version' => $ver], ['defer' => true]);
 

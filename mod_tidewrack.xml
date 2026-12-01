@@ -6,7 +6,7 @@
 	<creationDate>2026-10</creationDate>
 	<copyright>(C) 2026 Chaotic Fish Design Studio</copyright>
 	<license>GNU General Public License version 2 or later; see LICENSE.txt</license>
-	<version>1.3.0</version>
+	<version>1.4.0</version>
 	<description>MOD_TIDEWRACK_XML_DESCRIPTION</description>
 	<scriptfile>script.php</scriptfile>
 	<namespace path="src">ChaoticFishDesign\Module\Tidewrack</namespace>
@@ -48,6 +48,14 @@
 				</field>
 				<field name="max_items" type="number" default="60" min="1" max="100" step="1" filter="integer" label="MOD_TIDEWRACK_MAX_LABEL" description="MOD_TIDEWRACK_MAX_DESC" />
 				<field name="tag_whitelist" type="tag" mode="nested" multiple="true" custom="deny" label="MOD_TIDEWRACK_WHITELIST_LABEL" description="MOD_TIDEWRACK_WHITELIST_DESC" />
+				<field name="related" type="radio" default="0" label="MOD_TIDEWRACK_RELATED_LABEL" description="MOD_TIDEWRACK_RELATED_DESC">
+					<option value="1">JYES</option>
+					<option value="0">JNO</option>
+				</field>
+				<field name="related_elsewhere" type="list" default="show" showon="related:1" label="MOD_TIDEWRACK_RELATEDELSE_LABEL" description="MOD_TIDEWRACK_RELATEDELSE_DESC">
+					<option value="show">MOD_TIDEWRACK_RELATEDELSE_SHOW</option>
+					<option value="hide">MOD_TIDEWRACK_RELATEDELSE_HIDE</option>
+				</field>
 			</fieldset>
 
 			<fieldset name="sorting" label="MOD_TIDEWRACK_FIELDSET_SORTING">
@@ -106,6 +114,18 @@
 					<option value="published">MOD_TIDEWRACK_DATETYPE_PUBLISHED</option>
 					<option value="created">MOD_TIDEWRACK_DATETYPE_CREATED</option>
 					<option value="modified">MOD_TIDEWRACK_DATETYPE_MODIFIED</option>
+				</field>
+				<field name="show_authors" type="radio" default="0" showon="show_filters:1" label="MOD_TIDEWRACK_SHOWAUTHORS_LABEL" description="MOD_TIDEWRACK_SHOWAUTHORS_DESC">
+					<option value="1">JYES</option>
+					<option value="0">JNO</option>
+				</field>
+				<field name="preset_note" type="note" showon="show_filters:1" label="MOD_TIDEWRACK_PRESET_NOTE_LABEL" description="MOD_TIDEWRACK_PRESET_NOTE_DESC" />
+				<field name="preset_tags" type="tag" mode="nested" multiple="true" custom="deny" showon="show_filters:1" label="MOD_TIDEWRACK_PRESETTAGS_LABEL" description="MOD_TIDEWRACK_PRESETTAGS_DESC" />
+				<field name="preset_cats" type="category" extension="com_content" multiple="true" layout="joomla.form.field.list-fancy-select" showon="show_filters:1" label="MOD_TIDEWRACK_PRESETCATS_LABEL" description="MOD_TIDEWRACK_PRESETCATS_DESC" />
+				<field name="preset_years" type="text" default="" filter="string" hint="2026, 2025" showon="show_filters:1" label="MOD_TIDEWRACK_PRESETYEARS_LABEL" description="MOD_TIDEWRACK_PRESETYEARS_DESC" />
+				<field name="highlight" type="radio" default="1" label="MOD_TIDEWRACK_HIGHLIGHT_LABEL" description="MOD_TIDEWRACK_HIGHLIGHT_DESC">
+					<option value="1">JYES</option>
+					<option value="0">JNO</option>
 				</field>
 				<field name="filter_position" type="list" default="top" label="MOD_TIDEWRACK_FILTERPOS_LABEL" description="MOD_TIDEWRACK_FILTERPOS_DESC">
 					<option value="top">MOD_TIDEWRACK_FILTERPOS_TOP</option>
@@ -219,6 +239,12 @@
 				<field name="srcset_folder" type="text" default="images/_sized" showon="srcset:1" label="MOD_TIDEWRACK_SRCSETFOLDER_LABEL" description="MOD_TIDEWRACK_SRCSETFOLDER_DESC" />
 			</fieldset>
 
+			<fieldset name="fields" label="MOD_TIDEWRACK_FIELDSET_FIELDS">
+				<field name="fields_note" type="note" label="MOD_TIDEWRACK_FIELDS_NOTE_LABEL" description="MOD_TIDEWRACK_FIELDS_NOTE_DESC" />
+				<field name="fields_show" type="sql" multiple="true" layout="joomla.form.field.list-fancy-select" key_field="value" value_field="text" query="SELECT id AS value, title AS text FROM #__fields WHERE context = 'com_content.article' AND state = 1 ORDER BY title" label="MOD_TIDEWRACK_FIELDSSHOW_LABEL" description="MOD_TIDEWRACK_FIELDSSHOW_DESC" />
+				<field name="fields_filter" type="sql" multiple="true" layout="joomla.form.field.list-fancy-select" key_field="value" value_field="text" query="SELECT id AS value, title AS text FROM #__fields WHERE context = 'com_content.article' AND state = 1 ORDER BY title" label="MOD_TIDEWRACK_FIELDSFILTER_LABEL" description="MOD_TIDEWRACK_FIELDSFILTER_DESC" />
+			</fieldset>
+
 			<fieldset name="theme" label="MOD_TIDEWRACK_FIELDSET_THEME">
 				<field name="deco" type="radio" default="1" label="MOD_TIDEWRACK_DECO_LABEL" description="MOD_TIDEWRACK_DECO_DESC">
 					<option value="1">JYES</option>
@@ -229,6 +255,10 @@
 					<option value="0">JNO</option>
 				</field>
 				<field name="gauge" type="radio" default="1" showon="filter_position!:top" label="MOD_TIDEWRACK_GAUGE_LABEL" description="MOD_TIDEWRACK_GAUGE_DESC">
+					<option value="1">JYES</option>
+					<option value="0">JNO</option>
+				</field>
+				<field name="analytics" type="radio" default="0" label="MOD_TIDEWRACK_ANALYTICS_LABEL" description="MOD_TIDEWRACK_ANALYTICS_DESC">
 					<option value="1">JYES</option>
 					<option value="0">JNO</option>
 				</field>
@@ -246,6 +276,9 @@
 				<field name="txt_failed" type="text" default="" filter="string" maxlength="160" hint="MOD_TIDEWRACK_POP_FAILED" label="MOD_TIDEWRACK_TXT_FAILED_LABEL" description="MOD_TIDEWRACK_TXT_FAILED_DESC" />
 				<field name="txt_search" type="text" default="" filter="string" maxlength="160" hint="MOD_TIDEWRACK_SEARCH_PLACEHOLDER" label="MOD_TIDEWRACK_TXT_SEARCH_LABEL" description="MOD_TIDEWRACK_TXT_SEARCH_DESC" />
 				<field name="txt_bar" type="text" default="" filter="string" maxlength="160" hint="MOD_TIDEWRACK_BAR_LABEL" label="MOD_TIDEWRACK_TXT_BAR_LABEL" description="MOD_TIDEWRACK_TXT_BAR_DESC" />
+				<field name="txt_copy" type="text" default="" filter="string" maxlength="160" hint="MOD_TIDEWRACK_POP_COPY" label="MOD_TIDEWRACK_TXT_COPY_LABEL" description="MOD_TIDEWRACK_TXT_COPY_DESC" />
+				<field name="txt_copied" type="text" default="" filter="string" maxlength="160" hint="MOD_TIDEWRACK_POP_COPIED" label="MOD_TIDEWRACK_TXT_COPIED_LABEL" description="MOD_TIDEWRACK_TXT_COPIED_DESC" />
+				<field name="txt_related" type="text" default="" filter="string" maxlength="160" hint="MOD_TIDEWRACK_SORT_SHARED" label="MOD_TIDEWRACK_TXT_RELATED_LABEL" description="MOD_TIDEWRACK_TXT_RELATED_DESC" />
 			</fieldset>
 
 			<fieldset name="advanced">
