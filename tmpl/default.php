@@ -56,19 +56,22 @@ $w = static function (string $param, string $key) use ($params, $e): string {
     return $text !== '' ? $e($text) : Text::_($key);
 };
 
+$look      = TidewrackHelper::look($params->get('look', 'standard'));
+$lookClass = $look === 'standard' ? '' : ' twk--look-' . $look;
+
 if (!empty($failed)) {
     // Something broke loading the articles (details in mod_tidewrack.errors.php). Only Super Users are told.
     $viewer = Factory::getApplication()->getIdentity();
 
     if ($viewer && $viewer->authorise('core.admin')) {
-        echo '<div class="twk twk--none"><p class="alert alert-warning">' . Text::_('MOD_TIDEWRACK_FAILED') . '</p></div>';
+        echo '<div class="twk twk--none' . $lookClass . '"><p class="alert alert-warning">' . Text::_('MOD_TIDEWRACK_FAILED') . '</p></div>';
     }
 
     return;
 }
 
 if (!$items) {
-    echo '<div class="twk twk--none">' . ($extras
+    echo '<div class="twk twk--none' . $lookClass . '">' . ($extras
         ? $mascots([
             'tancho' => [$w('txt_no_items', 'MOD_TIDEWRACK_NO_ITEMS'), Text::_('MOD_TIDEWRACK_NO_ITEMS_TANCHO')],
             'ziggy'  => [$w('txt_no_items', 'MOD_TIDEWRACK_NO_ITEMS'), Text::_('MOD_TIDEWRACK_NO_ITEMS_ZIGGY')],
@@ -208,7 +211,7 @@ $sortOptions = ($related ? ['shared_desc' => ''] : []) + [
     'order_asc' => 'MOD_TIDEWRACK_SORT_ORDER_ASC',
 ];
 
-$classes = ['twk', 'twk--' . $style, 'twk--cols-' . $cols];
+$classes = ['twk', 'twk--' . $style, 'twk--cols-' . $cols, trim($lookClass)];
 $classes[] = $listCols === 2 ? 'twk--lcols-2' : '';
 $classes[] = $imgOnly ? 'twk--imgonly' : '';
 $classes[] = $imgOnly && !$imgBadges ? 'twk--nobadges' : '';

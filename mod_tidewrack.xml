@@ -6,7 +6,7 @@
 	<creationDate>2026-10</creationDate>
 	<copyright>(C) 2026 Chaotic Fish Design Studio</copyright>
 	<license>GNU General Public License version 2 or later; see LICENSE.txt</license>
-	<version>1.4.0</version>
+	<version>1.5.0</version>
 	<description>MOD_TIDEWRACK_XML_DESCRIPTION</description>
 	<scriptfile>script.php</scriptfile>
 	<namespace path="src">ChaoticFishDesign\Module\Tidewrack</namespace>
@@ -246,6 +246,15 @@
 			</fieldset>
 
 			<fieldset name="theme" label="MOD_TIDEWRACK_FIELDSET_THEME">
+				<field name="look" type="list" default="standard" label="MOD_TIDEWRACK_LOOK_LABEL" description="MOD_TIDEWRACK_LOOK_DESC">
+					<option value="standard">MOD_TIDEWRACK_LOOK_STANDARD</option>
+					<option value="cleanchaos">MOD_TIDEWRACK_LOOK_CLEANCHAOS</option>
+					<option value="appropriatechaos">MOD_TIDEWRACK_LOOK_APPROPRIATECHAOS</option>
+				</field>
+				<field name="look_fonts" type="radio" default="1" showon="look!:standard" label="MOD_TIDEWRACK_LOOKFONTS_LABEL" description="MOD_TIDEWRACK_LOOKFONTS_DESC">
+					<option value="1">JYES</option>
+					<option value="0">JNO</option>
+				</field>
 				<field name="deco" type="radio" default="1" label="MOD_TIDEWRACK_DECO_LABEL" description="MOD_TIDEWRACK_DECO_DESC">
 					<option value="1">JYES</option>
 					<option value="0">JNO</option>

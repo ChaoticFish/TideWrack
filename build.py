@@ -246,7 +246,7 @@ def main():
     install = DIST / ('%s-%s.zip' % (ELEMENT, v))
     source = DIST / ('%s-%s-source.zip' % (ELEMENT, v))
     make_zip(install, INSTALL, stamp=True)
-    make_zip(source, INSTALL + ['build.py', 'demo', 'tidewrack-demo.html'])
+    make_zip(source, INSTALL + ['build.py', 'demo', 'tests', 'tidewrack-demo.html'])
     (DIST / 'tidewrack-demo.html').write_bytes((ROOT / 'tidewrack-demo.html').read_bytes())
 
     kb = install.stat().st_size / 1024

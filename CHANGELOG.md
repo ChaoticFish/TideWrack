@@ -2,6 +2,19 @@
 
 All notable changes to Tidewrack (mod_tidewrack).
 
+## 1.5.0 — 2026-12-12 (test build, not released)
+
+### Added
+- **Look** (Theme and Wording tab): *Standard* (as before, the default), *Clean Chaos* and *Appropriate Chaos*.
+  - **Clean Chaos**: Chaotic Fish Design orange and purple, a coloured top edge on each card, soft shadows, Space Mono labels, handwritten sidebar and pop-up titles; follows light and dark mode.
+  - **Appropriate Chaos**: Amy's hand-made style. Cream paper cards with ink borders, hard coloured offset shadows (orange, purple, teal, yellow), a small tilt that straightens on hover and focus, Caveat titles, lopsided tags, paper chip buttons, a striped gauge, wavy link underlines, an ink-headed pop-up and Table header, brand-coloured No-Image Art. Always cream paper, even in dark mode.
+  - Contact Sheet keeps its dark film strip in every look. Beach Decorations, reduced motion and the pop-up follow the look.
+- **Load the Look's Fonts** (on by default): Caveat, Space Mono and Atkinson Hyperlegible from Google Fonts for the two Chaos looks; the CFD kit's own fonts win when the site has them.
+- Look names are forgiving: `chaos`, `chaotic`, `clean`, `Clean Chaos` and `clean-chaos` all mean Clean Chaos; `appropriate` means Appropriate Chaos; anything unknown is Standard.
+
+### Changed
+- Text on the accent colour (picked chips and tags, badges) now comes from `--twk-on-accent` (default white), so a look can use dark text on a light accent.
+
 ## 1.4.0 — 2026-12-01
 
 ### Added

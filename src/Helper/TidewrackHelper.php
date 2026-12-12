@@ -26,6 +26,23 @@ use Joomla\Registry\Registry;
 
 final class TidewrackHelper implements DatabaseAwareInterface
 {
+    /** Look ids. Older or loose names still work; anything unknown falls back to Standard. */
+    public const LOOKS = ['standard', 'cleanchaos', 'appropriatechaos'];
+
+    private const LOOK_ALIASES = [
+        'chaos' => 'cleanchaos', 'chaotic' => 'cleanchaos', 'clean' => 'cleanchaos',
+        'appropriate' => 'appropriatechaos', 'amy' => 'appropriatechaos', 'default' => 'standard', '' => 'standard',
+    ];
+
+    /** The canonical look id for a saved value: "Clean Chaos", "clean-chaos", "chaotic" and "chaos" all give cleanchaos. */
+    public static function look($value): string
+    {
+        $id = preg_replace('/[^a-z]/', '', strtolower(trim((string) $value)));
+        $id = self::LOOK_ALIASES[$id] ?? $id;
+
+        return in_array($id, self::LOOKS, true) ? $id : 'standard';
+    }
+
     use DatabaseAwareTrait;
 
     /** Directory listings of ShrinkRay output folders, keyed by folder. */

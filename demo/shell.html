@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tidewrack Demo</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&amp;family=Caveat:wght@700&amp;family=Space+Mono:wght@700&amp;display=swap">
 <style>
 {{CSS}}
 .demo-panel{align-items:end;background:var(--bs-tertiary-bg);border:1px solid var(--bs-border-color);border-radius:.75rem;display:flex;flex-wrap:wrap;gap:1rem;margin-bottom:2rem;padding:1rem 1.25rem}
@@ -43,6 +44,8 @@
 <select class="form-select form-select-sm" id="demo-lcols"><option selected>1</option><option>2</option></select></div>
 <div><label class="form-label" for="demo-art">No-image art</label>
 <select class="form-select form-select-sm" id="demo-art"><option value="tide" selected>Tide</option><option value="shore">Shoreline</option><option value="gradient">Gradient</option></select></div>
+<div><label class="form-label" for="demo-look">Look</label>
+<select class="form-select form-select-sm" id="demo-look"><option value="standard" selected>Standard</option><option value="cleanchaos">Clean Chaos</option><option value="appropriatechaos">Appropriate Chaos</option></select></div>
 <div><label class="form-label" for="demo-deco">Beach decorations</label>
 <select class="form-select form-select-sm" id="demo-deco"><option value="1" selected>On</option><option value="0">Off</option></select></div>
 <div><label class="form-label" for="demo-motion">Show more animation</label>
@@ -55,7 +58,8 @@
 <select class="form-select form-select-sm" id="demo-theme"><option value="light" selected>Light</option><option value="dark">Dark</option></select></div>
 <p class="demo-hint">Click a card to read it in the pop-up; <kbd>&larr;</kbd> <kbd>&rarr;</kbd> step through the articles that match your filters, and the address bar keeps your place, so the link opens the same article. The sidebar sticks beside the cards from 992px wide; narrower, it goes back on top. Three sample articles have no image, so they show the no-image art.</p>
 <p class="demo-hint">Columns: Grid, Front Page, Contact Sheet and Masonry use the Columns setting. With the filters in a sidebar, Columns is a maximum: the cards keep that many columns unless each would get narrower than about 13rem, then they drop one. Tide Line is always two sides of its spine, Magazine List uses Magazine columns (picture-only, it becomes one or two columns of wide pictures), and Table is rows. Settings that don't apply to the chosen layout are greyed out.</p>
-<p class="demo-hint">New in 1.4: author chips, and a custom field (<em>Where</em>) shown on the cards, as a Table column and as a filter row. Search for <kbd>goat</kbd> or <kbd>barn</kbd> to see the words highlighted, and use <em>Copy link</em> in the pop-up. On a real site the board can also start with filters picked, become a <em>More like this</em> list under articles, and report what visitors do to Google Analytics or Matomo.</p>
+<p class="demo-hint">Since 1.4: author chips, and a custom field (<em>Where</em>) shown on the cards, as a Table column and as a filter row. Search for <kbd>goat</kbd> or <kbd>barn</kbd> to see the words highlighted, and use <em>Copy link</em> in the pop-up. On a real site the board can also start with filters picked, become a <em>More like this</em> list under articles, and report what visitors do to Google Analytics or Matomo.</p>
+<p class="demo-hint">New in 1.5: <em>Look</em>. <em>Clean Chaos</em> brings Chaotic Fish Design orange and purple and still follows light or dark. <em>Appropriate Chaos</em> is Amy's hand-made style: cream paper cards, ink borders, bold coloured shadows and a slight tilt that straightens when you point at a card. It stays cream paper even in dark mode. Contact Sheet keeps its dark film strip in every look.</p>
 <p class="demo-hint">Theme: every seaside touch can be switched off, and every piece of wording Tidewrack adds can be changed on the module's Theme and Wording tab. <em>Plain</em> shows one example set of words.</p>
 <p class="demo-hint">The staff: press <em>Do not press</em>, or type <kbd>fishie</kbd>, <kbd>claude</kbd>, <kbd>kokido</kbd>, <kbd>hawke</kbd> or <kbd>tancho</kbd> anywhere outside the search box. Filter down to nothing to meet Tancho or Ziggy.</p>
 </section>
@@ -132,6 +136,7 @@ root.classList.remove('twk--side','twk--side-left','twk--side-right');
 if(side){root.classList.add('twk--side','twk--side-'+side);root.style.setProperty('--twk-sticky-top','16px');}
 if(val('demo-click')==='page'){root.removeAttribute('data-twk-popup');root.classList.remove('twk--popup');}
 root.setAttribute('data-twk-featfirst',val('demo-feat'));
+root.classList.remove('twk--look-cleanchaos','twk--look-appropriatechaos');if(val('demo-look')!=='standard'){root.classList.add('twk--look-'+val('demo-look'));}
 root.classList.toggle('twk--plain',val('demo-deco')==='0');
 root.classList.toggle('twk--calm-more',val('demo-motion')==='0');
 root.classList.toggle('twk--nogauge',val('demo-gauge')==='0');
@@ -150,7 +155,7 @@ slot.innerHTML='';
 slot.appendChild(root);
 window.TidewrackBoot();
 }
-['demo-style','demo-content','demo-side','demo-click','demo-chips','demo-feat','demo-cols','demo-lcols','demo-art','demo-deco','demo-motion','demo-gauge','demo-words'].forEach(function(id){document.getElementById(id).addEventListener('change',build);});
+['demo-style','demo-content','demo-side','demo-click','demo-chips','demo-feat','demo-cols','demo-lcols','demo-art','demo-look','demo-deco','demo-motion','demo-gauge','demo-words'].forEach(function(id){document.getElementById(id).addEventListener('change',build);});
 sync();
 document.getElementById('demo-theme').addEventListener('change',function(e){document.documentElement.setAttribute('data-bs-theme',e.target.value);});
 })();

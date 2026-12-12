@@ -2,7 +2,7 @@
 
 **Sorts what washes up.** A lightweight Joomla module that pulls articles from chosen categories into filterable, sortable cards with seven layouts.
 
-By Chaotic Fish Design Studio · Version 1.4.0 · Joomla 5 and 6 · PHP 8.2+ · GPL v2 or later
+By Chaotic Fish Design Studio · Version 1.5.0 · Joomla 5 and 6 · PHP 8.2+ · GPL v2 or later
 
 ---
 
@@ -30,7 +30,7 @@ The installer checks PHP and Joomla first and stops with a plain message if eith
 
 ## Install
 
-1. Extensions → Install → upload `mod_tidewrack-1.4.0.zip`.
+1. Extensions → Install → upload `mod_tidewrack-1.5.0.zip`.
 2. Content → Site Modules → New → **Tidewrack**.
 3. Pick at least one category, assign a position and menu items, save.
 
@@ -205,6 +205,8 @@ Tidewrack's defaults are beach-themed. The **Theme and Wording** tab turns that 
 
 | Setting | Default | What it does |
 |---|---|---|
+| Look | Standard | **Standard**: your template's colours and fonts, light or dark. **Clean Chaos**: Chaotic Fish Design orange and purple on a clean board; it still follows light or dark mode. **Appropriate Chaos**: Amy's hand-made style (see below); always cream paper. |
+| Load the Look's Fonts | Yes | Shown for the two Chaos looks. Loads Caveat, Space Mono and Atkinson Hyperlegible from Google Fonts. No: the look uses those fonts only if your site already has them, otherwise plain handwriting, typewriter and system fonts. Turn it off if your site must not contact Google. |
 | Beach Decorations | Yes | Wavy top edges on the sidebar and the pop-up, the hook/shell/sparkle icons on buttons and marks, the bobber while an article loads, the sea-coloured gauge. No: plain edges, no icons, a plain gauge. |
 | Show More Animation | Yes | The wave across the Show More button and cards rising in turn. No: new cards simply fade in. Reduced-motion visitors never get either. |
 | Result Gauge | Yes | The "7 of 24" bar in the sidebar. |
@@ -213,6 +215,16 @@ Tidewrack's defaults are beach-themed. The **Theme and Wording** tab turns that 
 The other seaside features have their own switches elsewhere: New Article Badge days (0 = off), Read Marks, Cast a Line Button, No-Image Art (Gradient is plain), and Extras (the staff, the mascots in empty states and the staff button, whose text is on the Extras tab). Joomla's Language Overrides still work for every other string.
 
 A plain, non-beach setup: Beach Decorations No, Show More Animation No, No-Image Art Gradient, Extras No, and wording such as *New*, *Read*, *Clear read marks*, *Surprise me*, *Show more*, *Loading…*.
+
+## Looks
+
+Three looks, picked on the Theme and Wording tab. The look is a class on the module (`twk--look-cleanchaos`, `twk--look-appropriatechaos`; Standard adds none), so a template can adjust either one.
+
+- **Standard** (default): Bootstrap colours and the template's fonts. Boards made before 1.5.0 have no Look saved and stay Standard.
+- **Clean Chaos**: purple accents with orange highlights, a coloured top edge on each card (orange and purple in turn), soft shadows, Space Mono labels and a handwritten sidebar and pop-up title. In dark mode the accents swap to orange and light purple so they stay readable.
+- **Appropriate Chaos**: Amy's style from the Chaos Critter Sitter app. Cream paper (`#f8f0ea`) cards with 3px ink borders, hard offset shadows that cycle orange, purple, teal and yellow, and a small alternating tilt that straightens on hover and keyboard focus. Caveat titles, Space Mono labels, Atkinson Hyperlegible text. Tags have lopsided corners, filter chips are paper buttons (the picked one fills orange), the gauge is a striped orange bar, links get a wavy underline, the sidebar is a paper box with an ink title bar, Table gets an ink header row and dashed dividers, and the pop-up gets an ink header bar. No-Image Art uses the brand colours. It stays cream paper with ink text on a dark page and in dark mode.
+
+All three: Contact Sheet keeps its dark film strip, Beach Decorations work the same way, and visitors who ask for reduced motion get no transitions (the tilt stays, still). Fonts come from the CFD kit variables `--font-voice`, `--font-mono` and `--font-ui` when the site has them. Saved values `chaos`, `chaotic` and `clean` are read as Clean Chaos, `appropriate` as Appropriate Chaos, and anything unknown as Standard.
 
 ## Filters on the side
 
@@ -303,7 +315,9 @@ media/images/tancho-face.webp, ziggy-face.webp  "nothing matches" portraits
 README.md, CHANGELOG.md, LICENSE.txt
 ```
 
-Source zip only (not installed): `build.py`, `demo/` (`render.php`, `shell.html`, `sample.json`) and the built `tidewrack-demo.html`.
+Source zip only (not installed): `build.py`, `demo/` (`render.php`, `shell.html`, `sample.json`), `tests/` and the built `tidewrack-demo.html`.
+
+Tests (`tests/`): `php tests/look_alias_test.php` proves old and loose look names (`chaos`, `chaotic`, `Clean Chaos`…) land on the right look. `looks_test.py` (Playwright) checks both Chaos looks in light and dark, Contact Sheet and reduced motion against the built demo; `standard_test.py` checks that Standard draws pixel-for-pixel like 1.4.0 in every layout. The Playwright scripts expect Bootstrap and the three fonts in `/tmp/assets` (see `pw.py`).
 
 ## Building
 
@@ -321,6 +335,8 @@ Assets load with classic `addStyleSheet()`/`addScript()` rather than the Web Ass
 
 Against the Sample Articles category (ID 13):
 
+- [ ] Look: Standard unchanged; Clean Chaos and Appropriate Chaos on Grid, Table, sidebar and pop-up, light and dark (T4 dark mode too); Appropriate Chaos stays cream paper on a dark page.
+- [ ] Load the Look's Fonts: Yes loads one Google Fonts stylesheet; No loads nothing from Google and falls back cleanly.
 - [ ] Registered-access article is invisible when logged out, visible when logged in.
 - [ ] Future `publish_up` and past `publish_down` articles never appear.
 - [ ] Child-category article appears only with Include Subcategories on.

@@ -19,6 +19,10 @@ final class Dispatcher extends AbstractModuleDispatcher implements HelperFactory
 {
     use HelperFactoryAwareTrait;
 
+    /** One request for the three look fonts (only the weights the looks use). */
+    public const FONTS = 'https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400'
+        . '&family=Caveat:wght@700&family=Space+Mono:wght@700&display=swap';
+
     protected function getLayoutData(): array
     {
         $data   = parent::getLayoutData();
@@ -54,9 +58,16 @@ final class Dispatcher extends AbstractModuleDispatcher implements HelperFactory
         // Classic asset loading: WebAssetManager registration conflicted with T4 on the CFD sites.
         $doc   = $app->getDocument();
         $media = Uri::root(true) . '/media/mod_tidewrack/';
-        $ver   = '1.4.0';
+        $ver   = '1.5.0';
         $doc->addStyleSheet($media . 'css/tidewrack.min.css', ['version' => $ver]);
         $doc->addScript($media . 'js/tidewrack.min.js', ['version' => $ver], ['defer' => true]);
+
+        // Clean Chaos and Appropriate Chaos use Caveat, Space Mono and Atkinson Hyperlegible; the site's own copies win when it has them.
+        $look = $helper::look($params->get('look', 'standard'));
+
+        if ($look !== 'standard' && (int) $params->get('look_fonts', 1)) {
+            $doc->addStyleSheet(self::FONTS);
+        }
 
         // Script strings ride on the module root as data attributes (see tmpl/default.php),
         // so the script never depends on Joomla's core.js being loaded.
